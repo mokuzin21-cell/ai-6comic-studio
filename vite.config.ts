@@ -6,7 +6,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    base: '/ai-comic-studio/',
+    base: '/ai-6comic-studio/',
     plugins: [
       react(),
       tailwindcss(),
