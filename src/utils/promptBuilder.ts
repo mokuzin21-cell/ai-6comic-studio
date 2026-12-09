@@ -264,12 +264,37 @@ export function buildFinalComicPrompt(state: PracticeState): string {
   // 6. 만화 화면 구성
   lines.push('[만화 화면 구성]');
   lines.push(
-    `- 전체 배치: ${selectedLayout.label} (${selectedLayout.gridDesc}, ${selectedLayout.orderDesc}, ${selectedLayout.aspectDesc})`
+    `- 전체 배치: ${selectedLayout.label} (${selectedLayout.aspectDesc}, ${selectedLayout.gridDesc})`
   );
-  lines.push('- 각 만화 칸의 테두리는 둥글고 또렷하게 구분해 주세요.');
-  lines.push('- 1컷부터 6컷까지 시간 순서와 이야기의 흐름이 한눈에 자연스럽게 이어지게 구성해 주세요.');
+  lines.push(
+    '- 칸 수 엄수(필수): 어떤 칸도 생략하거나 합치거나 7컷 이상으로 늘리지 말고, 한 장의 이미지 안에 반드시 정확히 6개의 만화 칸(1컷~6컷)을 그려 주세요.'
+  );
+  lines.push(
+    `- 읽는 순서(필수): 1컷 → 2컷 → 3컷 → 4컷 → 5컷 → 6컷 순서대로 ${selectedLayout.orderDesc}로 배치해 주세요.`
+  );
+  if (selectedLayout.id === 'vertical_2x3') {
+    lines.push(
+      '- 전체 이미지 비율(필수): 세로가 더 긴 2:3 비율의 한 장짜리 만화 페이지로 구성해 주세요.'
+    );
+    lines.push(
+      '- 줄과 칸 구성: 첫째 줄(1컷·2컷), 가운데 줄(3컷·4컷), 마지막 줄(5컷·6컷)로 한 줄에 두 컷씩 총 세 줄로 배치해 주세요.'
+    );
+    lines.push(
+      '- 경계선 모양(필수): 줄과 줄 사이의 가로 경계선은 모두 반듯한 수평 직선으로 유지하고, 첫째 줄(1컷과 2컷 사이)과 마지막 줄(5컷과 6컷 사이)의 세로 경계선도 곧은 직선으로 유지해 주세요. 오직 가운데 줄의 3컷과 4컷 사이 세로 경계선만 살짝 비스듬한 사선으로 나누어 주세요.'
+    );
+  } else {
+    lines.push(
+      '- 전체 이미지 비율(필수): 가로가 더 긴 3:2 비율의 한 장짜리 만화 페이지로 구성해 주세요.'
+    );
+    lines.push(
+      '- 줄과 칸 구성: 첫째 줄(1컷·2컷·3컷), 둘째 줄(4컷·5컷·6컷)로 한 줄에 세 컷씩 총 두 줄로 배치해 주세요.'
+    );
+    lines.push(
+      '- 칸 너비와 경계선 모양(필수): 모든 칸 경계선과 줄 경계선은 기울이지 않고 곧은 직선으로 유지해 주세요. 첫째 줄에서는 1컷을 2컷·3컷보다 더 넓게 배치하고, 둘째 줄에서는 6컷을 4컷·5컷보다 더 넓게 배치해 주세요. 이때 나머지 2·3·4·5컷도 주인공 인물과 짧은 말풍선(또는 설명문)을 답답하지 않게 담을 수 있도록 충분한 가로 폭을 확보해 주세요.'
+    );
+  }
+  lines.push('- 각 만화 칸의 테두리는 또렷하게 구분하고 칸 사이에 적당한 흰 여백을 두어 시선이 편안하게 이어지게 해 주세요.');
   lines.push('- 한 칸 안에 너무 많은 사건이나 복잡한 배경을 넣지 말고 핵심 행동과 표정이 잘 보이게 그려 주세요.');
-  lines.push('- 여백을 충분히 두고 시선이 편안한 구도로 배치해 주세요.');
   lines.push('');
 
   // 7. 6컷 이야기 구성
@@ -355,7 +380,7 @@ export function buildFinalComicPrompt(state: PracticeState): string {
   // 12. 최종 결과물
   lines.push('[최종 결과물]');
   lines.push(
-    `- 위 6개 장면과 주인공 설정, 디자인 조건이 모두 조화롭게 담긴 한 장의 완성된 6컷 만화 이미지(${selectedLayout.aspectDesc})로 만들어 주세요.`
+    `- 위 6개 장면(1컷~6컷)과 주인공 설정, ${selectedLayout.label}(${selectedLayout.aspectDesc}, ${selectedLayout.gridDesc}, ${selectedLayout.orderDesc}) 및 디자인 조건이 모두 조화롭게 담긴 한 장의 완성된 정확히 6컷 만화 이미지로 만들어 주세요.`
   );
 
   return lines.join('\n');

@@ -1,17 +1,18 @@
 import React from 'react';
+import { getImageAsset } from '../data/assets';
 import { ArtStyleId, ComicLayoutId, ComicTextModeId } from '../types/comic';
-
 import { StepSceneIllustrationSvg } from './StepSceneIllustrations';
 
 /**
  * 6개 그림 스타일 비교 일러스트:
- * 동일한 주인공 캐릭터(붓을 들고 웃는 학생), 동일한 행동, 동일한 공원 벤치와 나무 배경·구도를 유지하고
- * 그림 스타일만 달라지도록 구성한 SVG 비교 프리뷰입니다.
+ * 6개 카드 모두 "공원 벤치 옆에서 학생이 스케치북에 그림을 그리는 장면"의
+ * 동일한 인물 외형·포즈·공원 벤치·나무·카메라 구도를 공유하고,
+ * 선 굵기·명암·하이라이트·질감만 스타일별로 또렷하게 다르게 표현합니다.
  */
-export const ArtStyleComparisonVisual: React.FC<{ styleId: ArtStyleId; uploadedPreviewUrl?: string | null }> = ({
-  styleId,
-  uploadedPreviewUrl,
-}) => {
+export const ArtStyleComparisonVisual: React.FC<{
+  styleId: ArtStyleId;
+  uploadedPreviewUrl?: string | null;
+}> = ({ styleId, uploadedPreviewUrl }) => {
   if (styleId === 'keep_original') {
     if (uploadedPreviewUrl) {
       return (
@@ -19,11 +20,27 @@ export const ArtStyleComparisonVisual: React.FC<{ styleId: ArtStyleId; uploadedP
           <img
             src={uploadedPreviewUrl}
             alt="내가 첨부할 원본 캐릭터 그림 스타일"
+            referrerPolicy="no-referrer"
             className="h-full w-full object-contain"
           />
         </div>
       );
     }
+
+    const existingCharAsset = getImageAsset('char_existing');
+    if (existingCharAsset.src) {
+      return (
+        <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#E5E1D8] bg-[#FAF8F4]">
+          <img
+            src={existingCharAsset.src}
+            alt="기존 캐릭터 그림의 원래 스타일 유지 예시"
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover"
+          />
+        </div>
+      );
+    }
+
     return (
       <StepSceneIllustrationSvg
         imageKey="char_existing"
@@ -32,112 +49,142 @@ export const ArtStyleComparisonVisual: React.FC<{ styleId: ArtStyleId; uploadedP
     );
   }
 
-  // 스타일별 팔레트와 선/질감 설정 (구도와 포즈·배경은 100% 동일)
-  const themeMap: Record<
-    Exclude<ArtStyleId, 'keep_original'>,
-    {
-      skyTop: string;
-      skyBottom: string;
-      hill: string;
-      treeLeaf: string;
-      bench: string;
-      skin: string;
-      hair: string;
-      shirt: string;
-      stroke: string;
-      strokeWidth: number;
-      eyeStyle: 'round' | 'anime' | 'comic' | 'dot';
-      filterType: 'soft3d' | 'flat' | 'cel' | 'halftone' | 'watercolor' | 'clay';
-    }
-  > = {
+  const uid = `style-${styleId}`;
+  const is3D = styleId === '3d_animation';
+  const isWebtoon = styleId === 'webtoon';
+  const isAnime = styleId === 'japanese_anime';
+  const isComic = styleId === 'american_comic';
+  const isWatercolor = styleId === 'watercolor_storybook';
+  const isClay = styleId === 'clay_animation';
+
+  const palette = {
     '3d_animation': {
-      skyTop: '#CFE9FF',
-      skyBottom: '#F6FAFF',
-      hill: '#8ED39E',
-      treeLeaf: '#52B472',
-      bench: '#C98A55',
-      skin: '#FFD9BD',
-      hair: '#4A3631',
-      shirt: '#7F66C6',
-      stroke: '#6B4E44',
-      strokeWidth: 0.8,
-      eyeStyle: 'round',
-      filterType: 'soft3d',
+      skyTop: '#BDE3FF',
+      skyBottom: '#F5FAFF',
+      hill: '#84CE96',
+      hillShadow: '#64B379',
+      path: '#EFE2CB',
+      treeLeaf: '#4EB46E',
+      treeShadow: '#378E54',
+      trunk: '#8B6244',
+      bench: '#CC8A52',
+      benchDark: '#9A6032',
+      skin: '#FFD8BD',
+      skinShade: '#F2B896',
+      hair: '#3F302C',
+      hairHighlight: '#735B54',
+      hoodie: '#5E88D4',
+      hoodieShade: '#4268B0',
+      pants: '#3E4B68',
+      stroke: '#6D554B',
+      strokeWidth: 0.6,
     },
     webtoon: {
-      skyTop: '#E4F4FF',
+      skyTop: '#DBF1FF',
       skyBottom: '#FFFFFF',
-      hill: '#9BE0AE',
-      treeLeaf: '#5BC27B',
-      bench: '#D4945A',
-      skin: '#FFE2CC',
-      hair: '#2E2A33',
-      shirt: '#4495CF',
+      hill: '#9AE1AC',
+      hillShadow: '#7DCA91',
+      path: '#F7ECD8',
+      treeLeaf: '#56C279',
+      treeShadow: '#42A362',
+      trunk: '#946847',
+      bench: '#D89658',
+      benchDark: '#B3723A',
+      skin: '#FFE3CE',
+      skinShade: '#F4C6A8',
+      hair: '#292732',
+      hairHighlight: '#4A4658',
+      hoodie: '#4B97D6',
+      hoodieShade: '#377BB5',
+      pants: '#36435E',
       stroke: '#1E2430',
-      strokeWidth: 2,
-      eyeStyle: 'anime',
-      filterType: 'flat',
+      strokeWidth: 2.2,
     },
     japanese_anime: {
-      skyTop: '#AEE0FF',
-      skyBottom: '#FFF6E8',
-      hill: '#7FD19C',
-      treeLeaf: '#3FA76C',
-      bench: '#BA7846',
+      skyTop: '#7CC6FF',
+      skyBottom: '#FFF1DB',
+      hill: '#72CD93',
+      hillShadow: '#47A26D',
+      path: '#F5E1C8',
+      treeLeaf: '#3AA86E',
+      treeShadow: '#237D50',
+      trunk: '#7C5440',
+      bench: '#C27D49',
+      benchDark: '#8E522B',
       skin: '#FFE4D0',
-      hair: '#352B47',
-      shirt: '#537EDB',
-      stroke: '#2C223A',
+      skinShade: '#EEB79D',
+      hair: '#312645',
+      hairHighlight: '#FFFFFF',
+      hoodie: '#507AE0',
+      hoodieShade: '#3456B4',
+      pants: '#2F3957',
+      stroke: '#251D36',
       strokeWidth: 1.5,
-      eyeStyle: 'anime',
-      filterType: 'cel',
     },
     american_comic: {
-      skyTop: '#FFE47A',
-      skyBottom: '#FFF3C2',
-      hill: '#62B870',
-      treeLeaf: '#2E8A49',
-      bench: '#B85D32',
-      skin: '#FBC79E',
-      hair: '#1A1C24',
-      shirt: '#E04F44',
+      skyTop: '#FFD84D',
+      skyBottom: '#FFF2A6',
+      hill: '#52B466',
+      hillShadow: '#2F7E41',
+      path: '#FFE4A8',
+      treeLeaf: '#2B9348',
+      treeShadow: '#185C2C',
+      trunk: '#8A4826',
+      bench: '#CF6A2E',
+      benchDark: '#8A3E14',
+      skin: '#FFC394',
+      skinShade: '#E09260',
+      hair: '#14171F',
+      hairHighlight: '#4E5870',
+      hoodie: '#E34234',
+      hoodieShade: '#9E2218',
+      pants: '#263B6E',
       stroke: '#111318',
-      strokeWidth: 3.2,
-      eyeStyle: 'comic',
-      filterType: 'halftone',
+      strokeWidth: 3.4,
     },
     watercolor_storybook: {
-      skyTop: '#E9F4FA',
-      skyBottom: '#FCF7EF',
-      hill: '#B6DFBF',
-      treeLeaf: '#7BC090',
-      bench: '#D8A679',
-      skin: '#FFE6D4',
+      skyTop: '#E5F2F8',
+      skyBottom: '#FDF8EE',
+      hill: '#B2DEC0',
+      hillShadow: '#8DC4A0',
+      path: '#F5EAD8',
+      treeLeaf: '#7BC092',
+      treeShadow: '#5DA677',
+      trunk: '#A57E64',
+      bench: '#D8A677',
+      benchDark: '#BA8559',
+      skin: '#FFE7D6',
+      skinShade: '#F2C9B2',
       hair: '#69534B',
-      shirt: '#7CAED6',
-      stroke: '#7A685E',
-      strokeWidth: 1.1,
-      eyeStyle: 'dot',
-      filterType: 'watercolor',
+      hairHighlight: '#967E74',
+      hoodie: '#79ADD4',
+      hoodieShade: '#5C8EB6',
+      pants: '#586680',
+      stroke: '#725C52',
+      strokeWidth: 1.0,
     },
     clay_animation: {
-      skyTop: '#DDF0FF',
+      skyTop: '#D4ECFF',
       skyBottom: '#F7F3EA',
-      hill: '#86CC8C',
-      treeLeaf: '#52A968',
-      bench: '#C9844E',
+      hill: '#84CA8A',
+      hillShadow: '#68AE6F',
+      path: '#EFE1C6',
+      treeLeaf: '#4EAA64',
+      treeShadow: '#3A874C',
+      trunk: '#946747',
+      bench: '#CE864D',
+      benchDark: '#A86533',
       skin: '#FFD0AE',
-      hair: '#4D382F',
-      shirt: '#E48947',
+      skinShade: '#EBA97F',
+      hair: '#4B362D',
+      hairHighlight: '#7D6053',
+      hoodie: '#EA8B46',
+      hoodieShade: '#C46828',
+      pants: '#445473',
       stroke: '#8D5F44',
-      strokeWidth: 1.2,
-      eyeStyle: 'dot',
-      filterType: 'clay',
+      strokeWidth: 0.45,
     },
-  };
-
-  const t = themeMap[styleId];
-  const uid = `style-${styleId}`;
+  }[styleId];
 
   return (
     <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#E5E1D8] bg-[#FAF8F4]">
@@ -145,127 +192,361 @@ export const ArtStyleComparisonVisual: React.FC<{ styleId: ArtStyleId; uploadedP
         viewBox="0 0 320 240"
         className="h-full w-full"
         role="img"
-        aria-label="동일한 구도의 공원 장면 스타일 비교 예시"
+        aria-label="공원 벤치 옆에서 스케치북에 그림을 그리는 학생 장면의 스타일 비교 예시"
       >
         <defs>
           <linearGradient id={`${uid}-sky`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={t.skyTop} />
-            <stop offset="100%" stopColor={t.skyBottom} />
+            <stop offset="0%" stopColor={palette.skyTop} />
+            <stop offset="100%" stopColor={palette.skyBottom} />
           </linearGradient>
-          <radialGradient id={`${uid}-3d`} cx="35%" cy="30%" r="70%">
-            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.45" />
-            <stop offset="100%" stopColor="#000000" stopOpacity="0.12" />
+
+          {/* 3D & Clay 입체 광택 그라데이션 */}
+          <radialGradient id={`${uid}-3d-ball`} cx="32%" cy="28%" r="72%">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity={isClay ? 0.5 : 0.48} />
+            <stop offset="65%" stopColor="#FFFFFF" stopOpacity="0" />
+            <stop offset="100%" stopColor="#1B1F2A" stopOpacity={isClay ? 0.24 : 0.2} />
           </radialGradient>
-          <pattern id={`${uid}-dots`} width="8" height="8" patternUnits="userSpaceOnUse">
-            <circle cx="3" cy="3" r="1.2" fill="#111318" fillOpacity="0.12" />
+
+          {/* 미국 코믹북 하프톤 점 패턴 */}
+          <pattern id={`${uid}-halftone`} width="7" height="7" patternUnits="userSpaceOnUse">
+            <circle cx="2.5" cy="2.5" r="1.35" fill="#111318" fillOpacity="0.18" />
           </pattern>
+          <pattern id={`${uid}-halftone-dense`} width="5" height="5" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1.3" fill="#111318" fillOpacity="0.32" />
+          </pattern>
+
+          {/* 수채화 종이 질감 & 번짐 필터 */}
+          <pattern id={`${uid}-paper`} width="18" height="18" patternUnits="userSpaceOnUse">
+            <rect width="18" height="18" fill="#FFFDF7" fillOpacity="0.12" />
+            <circle cx="4" cy="5" r="0.8" fill="#B59F87" fillOpacity="0.14" />
+            <circle cx="13" cy="12" r="0.9" fill="#B59F87" fillOpacity="0.12" />
+            <path d="M0 9 Q9 8 18 9" stroke="#C8B49A" strokeWidth="0.35" strokeOpacity="0.16" fill="none" />
+          </pattern>
+          <filter id={`${uid}-blur-soft`} x="-10%" y="-10%" width="120%" height="120%">
+            <feGaussianBlur stdDeviation="2.6" />
+          </filter>
+          <filter id={`${uid}-clay-shadow`} x="-15%" y="-15%" width="130%" height="130%">
+            <feDropShadow dx="2" dy="4" stdDeviation="2.4" floodColor="#3A2D22" floodOpacity="0.28" />
+          </filter>
         </defs>
 
-        {/* 동일한 배경: 하늘 + 태양 + 언덕 */}
+        {/* 1. 하늘 & 구름/햇님 (동일 구도) */}
         <rect width="320" height="240" fill={`url(#${uid}-sky)`} />
-        {t.filterType === 'halftone' && (
-          <rect width="320" height="240" fill={`url(#${uid}-dots)`} />
-        )}
-
-        {/* 구름 & 햇님 */}
-        <circle cx="268" cy="46" r="22" fill="#FFE07D" opacity={t.filterType === 'watercolor' ? 0.7 : 1} />
-        <ellipse cx="74" cy="52" rx="34" ry="14" fill="#FFFFFF" opacity="0.85" />
-
-        {/* 공원 언덕 */}
-        <path d="M0 175 Q160 140 320 172 L320 240 L0 240 Z" fill={t.hill} />
-
-        {/* 왼쪽 나무 (동일 위치) */}
-        <rect x="44" y="102" width="16" height="72" rx="4" fill="#8C6245" stroke={t.stroke} strokeWidth={t.strokeWidth * 0.7} />
-        <circle cx="52" cy="88" r="34" fill={t.treeLeaf} stroke={t.stroke} strokeWidth={t.strokeWidth * 0.8} />
-        {t.filterType === 'soft3d' || t.filterType === 'clay' ? (
-          <circle cx="52" cy="88" r="34" fill={`url(#${uid}-3d)`} />
-        ) : null}
-
-        {/* 오른쪽 공원 벤치 (동일 위치) */}
-        <rect x="198" y="150" width="90" height="12" rx="3" fill={t.bench} stroke={t.stroke} strokeWidth={t.strokeWidth * 0.8} />
-        <rect x="196" y="168" width="94" height="10" rx="3" fill={t.bench} stroke={t.stroke} strokeWidth={t.strokeWidth * 0.8} />
-        <rect x="208" y="178" width="8" height="20" fill="#6F4C34" />
-        <rect x="272" y="178" width="8" height="20" fill="#6F4C34" />
-
-        {/* 중앙 주인공 캐릭터: 웃으며 오른손에 붓을 들고 왼손에 스케치북을 든 동일 포즈 */}
-        {/* 다리 */}
-        <rect x="142" y="172" width="13" height="36" rx="5" fill="#3B4863" stroke={t.stroke} strokeWidth={t.strokeWidth} />
-        <rect x="163" y="172" width="13" height="36" rx="5" fill="#3B4863" stroke={t.stroke} strokeWidth={t.strokeWidth} />
-
-        {/* 몸통 (셔츠) */}
-        <rect x="134" y="120" width="50" height="58" rx="16" fill={t.shirt} stroke={t.stroke} strokeWidth={t.strokeWidth} />
-        {(t.filterType === 'soft3d' || t.filterType === 'clay') && (
-          <rect x="134" y="120" width="50" height="58" rx="16" fill={`url(#${uid}-3d)`} />
-        )}
-
-        {/* 왼손 + 스케치북 */}
-        <rect x="174" y="136" width="24" height="30" rx="4" fill="#FFFFFF" stroke={t.stroke} strokeWidth={t.strokeWidth * 0.9} />
-        <line x1="179" y1="145" x2="192" y2="145" stroke={t.shirt} strokeWidth="2.5" strokeLinecap="round" />
-
-        {/* 오른팔 + 붓 */}
-        <path
-          d="M135 130 L114 114"
-          stroke={t.shirt}
-          strokeWidth="13"
-          strokeLinecap="round"
-        />
-        <line x1="106" y1="120" x2="120" y2="96" stroke="#7A4F33" strokeWidth="4" strokeLinecap="round" />
-        <path d="M118 98 L124 88 L126 99 Z" fill="#F29F3D" />
-
-        {/* 머리 + 머리카락 */}
-        <circle cx="159" cy="92" r="29" fill={t.skin} stroke={t.stroke} strokeWidth={t.strokeWidth} />
-        <path
-          d="M130 90 C130 62 188 62 188 90 C180 78 140 78 130 90 Z"
-          fill={t.hair}
-          stroke={t.stroke}
-          strokeWidth={t.strokeWidth * 0.8}
-        />
-        {(t.filterType === 'soft3d' || t.filterType === 'clay') && (
-          <circle cx="159" cy="92" r="29" fill={`url(#${uid}-3d)`} />
-        )}
-
-        {/* 눈 & 미소 */}
-        {t.eyeStyle === 'anime' ? (
+        {isComic && <rect width="320" height="165" fill={`url(#${uid}-halftone)`} />}
+        {isWatercolor && (
           <>
-            <ellipse cx="149" cy="94" rx="4" ry="5.5" fill="#1E2430" />
-            <circle cx="147.5" cy="92" r="1.6" fill="#FFFFFF" />
-            <ellipse cx="169" cy="94" rx="4" ry="5.5" fill="#1E2430" />
-            <circle cx="167.5" cy="92" r="1.6" fill="#FFFFFF" />
-          </>
-        ) : t.eyeStyle === 'comic' ? (
-          <>
-            <path d="M143 88 L154 91" stroke="#111318" strokeWidth="2.5" strokeLinecap="round" />
-            <circle cx="149" cy="95" r="3" fill="#111318" />
-            <path d="M175 88 L164 91" stroke="#111318" strokeWidth="2.5" strokeLinecap="round" />
-            <circle cx="169" cy="95" r="3" fill="#111318" />
-          </>
-        ) : (
-          <>
-            <circle cx="149" cy="94" r="3.4" fill="#1E2430" />
-            <circle cx="169" cy="94" r="3.4" fill="#1E2430" />
+            <ellipse cx="90" cy="48" rx="88" ry="34" fill="#CBE3F4" opacity="0.55" filter={`url(#${uid}-blur-soft)`} />
+            <ellipse cx="235" cy="64" rx="76" ry="30" fill="#FCE6CB" opacity="0.5" filter={`url(#${uid}-blur-soft)`} />
           </>
         )}
 
-        <path
-          d="M151 104 Q159 111 167 104"
-          fill="none"
-          stroke={t.stroke}
-          strokeWidth={Math.max(1.8, t.strokeWidth)}
-          strokeLinecap="round"
+        <circle
+          cx="274"
+          cy="40"
+          r="20"
+          fill={isComic ? '#FF6B35' : '#FFE078'}
+          opacity={isWatercolor ? 0.72 : 1}
+          stroke={isComic ? palette.stroke : 'none'}
+          strokeWidth={isComic ? 2.6 : 0}
         />
+        <g opacity={isWatercolor ? 0.65 : 0.9}>
+          <ellipse
+            cx="74"
+            cy="42"
+            rx="28"
+            ry="12"
+            fill="#FFFFFF"
+            stroke={isComic ? palette.stroke : 'none'}
+            strokeWidth={isComic ? 2 : 0}
+          />
+          <ellipse
+            cx="96"
+            cy="45"
+            rx="18"
+            ry="10"
+            fill="#FFFFFF"
+            stroke={isComic ? palette.stroke : 'none'}
+            strokeWidth={isComic ? 2 : 0}
+          />
+        </g>
 
-        {/* 수채화 스타일 번짐 느낌 */}
-        {t.filterType === 'watercolor' && (
+        {/* 2. 공원 잔디 언덕 & 산책길 (동일 위치) */}
+        <path d="M0 158 Q160 132 320 156 L320 240 L0 240 Z" fill={palette.hill} />
+        {isWatercolor && (
+          <ellipse cx="160" cy="196" rx="170" ry="42" fill={palette.hillShadow} opacity="0.38" filter={`url(#${uid}-blur-soft)`} />
+        )}
+        <path d="M0 202 Q155 180 320 210 L320 240 L0 240 Z" fill={palette.path} />
+        {isComic && <path d="M0 158 Q160 132 320 156 L320 240 L0 240 Z" fill={`url(#${uid}-halftone)`} opacity="0.55" />}
+
+        {/* 3. 왼쪽 공원 나무 (동일 위치) */}
+        <g filter={isClay ? `url(#${uid}-clay-shadow)` : undefined}>
+          <ellipse cx="52" cy="178" rx="26" ry="7" fill="#1F2B22" opacity={isClay ? 0.25 : 0.14} />
           <rect
-            x="6"
-            y="6"
-            width="308"
-            height="228"
-            rx="14"
+            x="44"
+            y="102"
+            width="16"
+            height="74"
+            rx={isClay ? 7 : 3}
+            fill={palette.trunk}
+            stroke={palette.stroke}
+            strokeWidth={palette.strokeWidth * 0.75}
+          />
+          <circle
+            cx="52"
+            cy="84"
+            r="34"
+            fill={palette.treeLeaf}
+            stroke={palette.stroke}
+            strokeWidth={palette.strokeWidth * 0.85}
+          />
+          <circle
+            cx="32"
+            cy="95"
+            r="19"
+            fill={palette.treeLeaf}
+            stroke={palette.stroke}
+            strokeWidth={palette.strokeWidth * 0.75}
+          />
+          <circle
+            cx="72"
+            cy="96"
+            r="19"
+            fill={palette.treeLeaf}
+            stroke={palette.stroke}
+            strokeWidth={palette.strokeWidth * 0.75}
+          />
+          {/* 스타일별 나무 음영 */}
+          {(is3D || isClay) && (
+            <>
+              <circle cx="52" cy="84" r="34" fill={`url(#${uid}-3d-ball)`} />
+              <circle cx="32" cy="95" r="19" fill={`url(#${uid}-3d-ball)`} />
+              <circle cx="72" cy="96" r="19" fill={`url(#${uid}-3d-ball)`} />
+            </>
+          )}
+          {(isAnime || isWebtoon) && (
+            <path d="M26 105 A34 34 0 0 0 82 98 A28 28 0 0 1 26 105 Z" fill={palette.treeShadow} opacity="0.7" />
+          )}
+          {isComic && (
+            <>
+              <path d="M24 98 A33 33 0 0 0 84 95 L72 110 L32 110 Z" fill="#111318" opacity="0.65" />
+              <circle cx="52" cy="84" r="32" fill={`url(#${uid}-halftone-dense)`} opacity="0.55" />
+            </>
+          )}
+          {isWatercolor && (
+            <circle cx="58" cy="88" r="28" fill={palette.treeShadow} opacity="0.35" filter={`url(#${uid}-blur-soft)`} />
+          )}
+        </g>
+
+        {/* 4. 오른쪽 공원 벤치 (학생이 앉아 그림 그리는 벤치 - 동일 위치) */}
+        <g filter={isClay ? `url(#${uid}-clay-shadow)` : undefined}>
+          <ellipse cx="222" cy="204" rx="74" ry="8" fill="#1E2430" opacity={isClay ? 0.25 : 0.14} />
+          {/* 벤치 다리 */}
+          <rect x="166" y="172" width="10" height="30" rx={isClay ? 4 : 2} fill={palette.benchDark} stroke={palette.stroke} strokeWidth={palette.strokeWidth * 0.75} />
+          <rect x="266" y="172" width="10" height="30" rx={isClay ? 4 : 2} fill={palette.benchDark} stroke={palette.stroke} strokeWidth={palette.strokeWidth * 0.75} />
+          {/* 벤치 등받이 */}
+          <rect x="156" y="128" width="132" height="13" rx={isClay ? 6 : 3} fill={palette.bench} stroke={palette.stroke} strokeWidth={palette.strokeWidth * 0.8} />
+          <rect x="156" y="145" width="132" height="12" rx={isClay ? 6 : 3} fill={palette.bench} stroke={palette.stroke} strokeWidth={palette.strokeWidth * 0.8} />
+          {/* 벤치 좌판 */}
+          <rect x="152" y="162" width="140" height="13" rx={isClay ? 6 : 3} fill={palette.bench} stroke={palette.stroke} strokeWidth={palette.strokeWidth * 0.85} />
+          {(is3D || isClay) && (
+            <rect x="152" y="162" width="140" height="13" rx={isClay ? 6 : 3} fill={`url(#${uid}-3d-ball)`} />
+          )}
+          {isComic && (
+            <rect x="154" y="169" width="136" height="5" fill="#111318" opacity="0.55" />
+          )}
+        </g>
+
+        {/* 5. 학생 주인공: 벤치 옆(앞쪽)에 앉아 스케치북에 연필로 그림을 그리는 동일 포즈 */}
+        <g filter={isClay ? `url(#${uid}-clay-shadow)` : undefined}>
+          <ellipse cx="164" cy="216" rx="34" ry="7" fill="#1E2430" opacity={isClay ? 0.26 : 0.16} />
+
+          {/* 다리 & 운동화 */}
+          <rect x="145" y="174" width="15" height="36" rx={isClay ? 7 : 5} fill={palette.pants} stroke={palette.stroke} strokeWidth={palette.strokeWidth} />
+          <rect x="167" y="174" width="15" height="36" rx={isClay ? 7 : 5} fill={palette.pants} stroke={palette.stroke} strokeWidth={palette.strokeWidth} />
+          <ellipse cx="151" cy="212" rx="10" ry="5" fill="#FFFFFF" stroke={palette.stroke} strokeWidth={palette.strokeWidth * 0.9} />
+          <ellipse cx="176" cy="212" rx="10" ry="5" fill="#FFFFFF" stroke={palette.stroke} strokeWidth={palette.strokeWidth * 0.9} />
+
+          {/* 상체 (후드 티셔츠) */}
+          <rect
+            x="136"
+            y="118"
+            width="54"
+            height="62"
+            rx={isClay ? 22 : 17}
+            fill={palette.hoodie}
+            stroke={palette.stroke}
+            strokeWidth={palette.strokeWidth}
+          />
+          {(is3D || isClay) && (
+            <rect x="136" y="118" width="54" height="62" rx={isClay ? 22 : 17} fill={`url(#${uid}-3d-ball)`} />
+          )}
+          {(isAnime || isWebtoon) && (
+            <path d="M168 120 L186 125 L186 175 L162 178 Z" fill={palette.hoodieShade} opacity="0.55" />
+          )}
+          {isComic && (
+            <path d="M168 122 L188 130 L186 176 L160 176 Z" fill="#111318" opacity="0.55" />
+          )}
+
+          {/* 왼팔 + 무릎 위 펼쳐진 스케치북 */}
+          <path
+            d="M140 130 Q124 148 138 158"
             fill="none"
-            stroke="#FFFFFF"
-            strokeWidth="6"
-            opacity="0.6"
+            stroke={palette.hoodie}
+            strokeWidth={isClay ? 15 : 13}
+            strokeLinecap="round"
+          />
+          <g transform="rotate(-8 158 156)">
+            <rect
+              x="126"
+              y="141"
+              width="58"
+              height="38"
+              rx={isClay ? 6 : 3}
+              fill="#FFFFFF"
+              stroke={palette.stroke}
+              strokeWidth={palette.strokeWidth}
+            />
+            <line x1="155" y1="142" x2="155" y2="178" stroke="#CBD2DE" strokeWidth="1.5" />
+            {/* 스케치북 속 작은 그림 스케치 */}
+            <circle cx="141" cy="156" r="6" fill="#FFD97D" opacity="0.85" />
+            <path d="M162 166 Q169 152 177 166 Z" fill="#6BCB77" opacity="0.85" />
+          </g>
+
+          {/* 오른팔 + 그림 그리는 색연필 */}
+          <path
+            d="M186 130 Q200 148 178 156"
+            fill="none"
+            stroke={palette.hoodie}
+            strokeWidth={isClay ? 15 : 13}
+            strokeLinecap="round"
+          />
+          <circle cx="177" cy="156" r="6.5" fill={palette.skin} stroke={palette.stroke} strokeWidth={palette.strokeWidth * 0.85} />
+          <line x1="168" y1="162" x2="188" y2="143" stroke="#E86A33" strokeWidth="4.2" strokeLinecap="round" />
+          <polygon points="164,165 170,163 167,159" fill="#3B3F4A" />
+
+          {/* 머리 & 머리카락 */}
+          <circle
+            cx="163"
+            cy="91"
+            r="28"
+            fill={palette.skin}
+            stroke={palette.stroke}
+            strokeWidth={palette.strokeWidth}
+          />
+          {(is3D || isClay) && (
+            <circle cx="163" cy="91" r="28" fill={`url(#${uid}-3d-ball)`} />
+          )}
+          {isAnime && (
+            <path d="M136 88 A28 28 0 0 0 189 96 A26 24 0 0 1 136 88 Z" fill={palette.skinShade} opacity="0.55" />
+          )}
+
+          {/* 머리 위 앞머리 & 볼륨 */}
+          <path
+            d="M133 90 C133 58 193 58 193 90 C186 77 174 75 164 82 C154 74 142 78 133 90 Z"
+            fill={palette.hair}
+            stroke={palette.stroke}
+            strokeWidth={palette.strokeWidth * 0.9}
+          />
+          {(is3D || isClay) && (
+            <path
+              d="M133 90 C133 58 193 58 193 90 C186 77 174 75 164 82 C154 74 142 78 133 90 Z"
+              fill={`url(#${uid}-3d-ball)`}
+            />
+          )}
+          {isAnime && (
+            <path
+              d="M144 72 Q163 66 182 72"
+              fill="none"
+              stroke="#FFFFFF"
+              strokeWidth="3.2"
+              strokeLinecap="round"
+              opacity="0.88"
+            />
+          )}
+          {isWebtoon && (
+            <path d="M148 72 Q163 68 178 72" fill="none" stroke={palette.hairHighlight} strokeWidth="2.4" strokeLinecap="round" />
+          )}
+          {isComic && (
+            <path d="M145 71 L156 68 M168 68 L180 72" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" opacity="0.7" />
+          )}
+
+          {/* 스타일별 눈과 표정 */}
+          {isAnime ? (
+            <>
+              <ellipse cx="152" cy="94" rx="4.4" ry="5.8" fill="#1D1A2B" />
+              <circle cx="150.5" cy="91.5" r="1.8" fill="#FFFFFF" />
+              <circle cx="153.5" cy="96.5" r="0.9" fill="#FFFFFF" />
+              <ellipse cx="174" cy="94" rx="4.4" ry="5.8" fill="#1D1A2B" />
+              <circle cx="172.5" cy="91.5" r="1.8" fill="#FFFFFF" />
+              <circle cx="175.5" cy="96.5" r="0.9" fill="#FFFFFF" />
+              <ellipse cx="145" cy="101" rx="4.5" ry="2.2" fill="#FF9AA8" opacity="0.55" />
+              <ellipse cx="181" cy="101" rx="4.5" ry="2.2" fill="#FF9AA8" opacity="0.55" />
+            </>
+          ) : isComic ? (
+            <>
+              <path d="M146 87 L157 90" stroke="#111318" strokeWidth="2.6" strokeLinecap="round" />
+              <circle cx="152" cy="95" r="3.4" fill="#111318" />
+              <path d="M180 87 L169 90" stroke="#111318" strokeWidth="2.6" strokeLinecap="round" />
+              <circle cx="174" cy="95" r="3.4" fill="#111318" />
+            </>
+          ) : is3D || isClay ? (
+            <>
+              <ellipse cx="152" cy="94" rx="3.8" ry="4.5" fill="#1E2430" />
+              <circle cx="150.7" cy="92.2" r="1.4" fill="#FFFFFF" />
+              <ellipse cx="174" cy="94" rx="3.8" ry="4.5" fill="#1E2430" />
+              <circle cx="172.7" cy="92.2" r="1.4" fill="#FFFFFF" />
+              <ellipse cx="145" cy="101" rx="4" ry="2" fill="#FF9F9A" opacity="0.45" />
+              <ellipse cx="181" cy="101" rx="4" ry="2" fill="#FF9F9A" opacity="0.45" />
+            </>
+          ) : (
+            <>
+              <circle cx="152" cy="94" r="3.4" fill="#1E2430" />
+              <circle cx="151" cy="92.6" r="1.1" fill="#FFFFFF" />
+              <circle cx="174" cy="94" r="3.4" fill="#1E2430" />
+              <circle cx="173" cy="92.6" r="1.1" fill="#FFFFFF" />
+            </>
+          )}
+
+          {/* 웃는 입 */}
+          <path
+            d="M155 104 Q163 111 171 104"
+            fill="none"
+            stroke={isComic ? '#111318' : '#7A4638'}
+            strokeWidth={isComic ? 2.6 : 2}
+            strokeLinecap="round"
+          />
+        </g>
+
+        {/* 스타일 마무리 질감 오버레이 */}
+        {isWatercolor && (
+          <>
+            <rect width="320" height="240" fill={`url(#${uid}-paper)`} />
+            <rect
+              x="6"
+              y="6"
+              width="308"
+              height="228"
+              rx="14"
+              fill="none"
+              stroke="#FFFFFF"
+              strokeWidth="7"
+              opacity="0.72"
+            />
+          </>
+        )}
+        {isAnime && (
+          <path d="M0 0 L120 0 L55 240 L0 240 Z" fill="#FFFFFF" opacity="0.12" />
+        )}
+        {isComic && (
+          <rect
+            x="4"
+            y="4"
+            width="312"
+            height="232"
+            rx="10"
+            fill="none"
+            stroke="#111318"
+            strokeWidth="4"
           />
         )}
       </svg>
@@ -274,7 +555,10 @@ export const ArtStyleComparisonVisual: React.FC<{ styleId: ArtStyleId; uploadedP
 };
 
 /**
- * 만화 배치 작은 프레임 미리보기 (2x3 세로형 vs 3x2 가로형)
+ * 만화 배치 프레임 미리보기
+ * - 세로형(2:3): 2컷 × 3줄, 가운데 줄(3컷·4컷 사이) 경계만 살짝 비스듬한 사선, 줄 사이는 수평 직선
+ * - 가로형(3:2): 3컷 × 2줄, 1컷과 6컷을 더 넓게 배치하고 모든 경계는 직선 유지
+ * - 1~6 번호가 프레임 안쪽에 왼쪽→오른쪽, 위→아래 순서로 표시됨
  */
 export const ComicLayoutPreview: React.FC<{
   layoutId: ComicLayoutId;
@@ -283,27 +567,180 @@ export const ComicLayoutPreview: React.FC<{
   const isVertical = layoutId === 'vertical_2x3';
 
   return (
-    <div className="flex h-44 w-full items-center justify-center rounded-2xl border border-[#E5E1D8] bg-[#FAF8F4] p-4">
-      <div
-        className={`grid gap-2 rounded-xl border-2 bg-white p-2.5 shadow-sm ${
-          isVertical ? 'w-28 grid-cols-2' : 'w-44 grid-cols-3'
-        }`}
-        style={{ borderColor: accentColor }}
-      >
-        {[1, 2, 3, 4, 5, 6].map((num) => (
-          <div
-            key={num}
-            className="flex h-10 items-center justify-center rounded-md border text-xs font-bold tabular-nums"
-            style={{
-              backgroundColor: `${accentColor}14`,
-              borderColor: `${accentColor}55`,
-              color: accentColor,
-            }}
+    <div className="flex h-52 w-full items-center justify-center rounded-2xl border border-[#E5E1D8] bg-[#FAF8F4] p-3">
+      {isVertical ? (
+        <svg
+          viewBox="0 0 160 240"
+          className="h-44 w-auto rounded-xl border-2 bg-white shadow-sm"
+          style={{ borderColor: accentColor }}
+          role="img"
+          aria-label="세로형 6컷 만화 배치 미리보기: 2대 3 비율, 한 줄에 2컷씩 3줄, 가운데 줄 3컷과 4컷 사이만 비스듬한 선"
+        >
+          {/* 첫째 줄 (직선 분할: 1, 2) */}
+          <rect
+            x="10"
+            y="10"
+            width="67"
+            height="69"
+            rx="4"
+            fill={`${accentColor}16`}
+            stroke={`${accentColor}88`}
+            strokeWidth="1.5"
+          />
+          <rect
+            x="83"
+            y="10"
+            width="67"
+            height="69"
+            rx="4"
+            fill={`${accentColor}16`}
+            stroke={`${accentColor}88`}
+            strokeWidth="1.5"
+          />
+
+          {/* 가운데 줄 (3컷과 4컷 사이만 살짝 비스듬한 선, 위·아래 줄 경계는 수평 유지) */}
+          <polygon
+            points="10,85 88,85 66,155 10,155"
+            fill={`${accentColor}22`}
+            stroke={accentColor}
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+          <polygon
+            points="94,85 150,85 150,155 72,155"
+            fill={`${accentColor}22`}
+            stroke={accentColor}
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+
+          {/* 마지막 줄 (직선 분할: 5, 6) */}
+          <rect
+            x="10"
+            y="161"
+            width="67"
+            height="69"
+            rx="4"
+            fill={`${accentColor}16`}
+            stroke={`${accentColor}88`}
+            strokeWidth="1.5"
+          />
+          <rect
+            x="83"
+            y="161"
+            width="67"
+            height="69"
+            rx="4"
+            fill={`${accentColor}16`}
+            stroke={`${accentColor}88`}
+            strokeWidth="1.5"
+          />
+
+          {/* 1~6 번호 (왼쪽→오른쪽, 위→아래) */}
+          <g
+            fill={accentColor}
+            fontSize="17"
+            fontWeight="800"
+            textAnchor="middle"
+            dominantBaseline="central"
           >
-            {num}
-          </div>
-        ))}
-      </div>
+            <text x="43.5" y="44.5">1</text>
+            <text x="116.5" y="44.5">2</text>
+            <text x="44" y="120">3</text>
+            <text x="116" y="120">4</text>
+            <text x="43.5" y="195.5">5</text>
+            <text x="116.5" y="195.5">6</text>
+          </g>
+        </svg>
+      ) : (
+        <svg
+          viewBox="0 0 240 160"
+          className="h-36 w-auto max-w-full rounded-xl border-2 bg-white shadow-sm"
+          style={{ borderColor: accentColor }}
+          role="img"
+          aria-label="가로형 6컷 만화 배치 미리보기: 3대 2 비율, 한 줄에 3컷씩 2줄, 1컷과 6컷이 더 넓고 모든 경계는 직선"
+        >
+          {/* 첫째 줄: 1컷(넓게), 2컷, 3컷 */}
+          <rect
+            x="10"
+            y="10"
+            width="92"
+            height="67"
+            rx="4"
+            fill={`${accentColor}22`}
+            stroke={accentColor}
+            strokeWidth="1.8"
+          />
+          <rect
+            x="108"
+            y="10"
+            width="58"
+            height="67"
+            rx="4"
+            fill={`${accentColor}16`}
+            stroke={`${accentColor}88`}
+            strokeWidth="1.5"
+          />
+          <rect
+            x="172"
+            y="10"
+            width="58"
+            height="67"
+            rx="4"
+            fill={`${accentColor}16`}
+            stroke={`${accentColor}88`}
+            strokeWidth="1.5"
+          />
+
+          {/* 둘째 줄: 4컷, 5컷, 6컷(넓게) */}
+          <rect
+            x="10"
+            y="83"
+            width="58"
+            height="67"
+            rx="4"
+            fill={`${accentColor}16`}
+            stroke={`${accentColor}88`}
+            strokeWidth="1.5"
+          />
+          <rect
+            x="74"
+            y="83"
+            width="58"
+            height="67"
+            rx="4"
+            fill={`${accentColor}16`}
+            stroke={`${accentColor}88`}
+            strokeWidth="1.5"
+          />
+          <rect
+            x="138"
+            y="83"
+            width="92"
+            height="67"
+            rx="4"
+            fill={`${accentColor}22`}
+            stroke={accentColor}
+            strokeWidth="1.8"
+          />
+
+          {/* 1~6 번호 (왼쪽→오른쪽, 위→아래) */}
+          <g
+            fill={accentColor}
+            fontSize="16"
+            fontWeight="800"
+            textAnchor="middle"
+            dominantBaseline="central"
+          >
+            <text x="56" y="43.5">1</text>
+            <text x="137" y="43.5">2</text>
+            <text x="201" y="43.5">3</text>
+            <text x="39" y="116.5">4</text>
+            <text x="103" y="116.5">5</text>
+            <text x="184" y="116.5">6</text>
+          </g>
+        </svg>
+      )}
     </div>
   );
 };

@@ -33,6 +33,10 @@ import {
 } from 'lucide-react';
 import { getImageAsset } from '../data/assets';
 import {
+  ClayJobIllustrationSvg,
+  hasClayJobIllustration,
+} from './ClayJobIllustrations';
+import {
   StepSceneIllustrationSvg,
   hasSceneIllustrationSvg,
 } from './StepSceneIllustrations';
@@ -107,6 +111,14 @@ export const AssetVisual: React.FC<AssetVisualProps> = ({
           onError={() => setImgFailed(true)}
           className="h-full w-full object-cover"
         />
+      </div>
+    );
+  }
+
+  if (hasClayJobIllustration(imageKey)) {
+    return (
+      <div className={className}>
+        <ClayJobIllustrationSvg imageKey={imageKey} altText={resolvedAlt} />
       </div>
     );
   }

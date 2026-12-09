@@ -321,7 +321,7 @@ export const Step6FinalResult: React.FC<Step6FinalResultProps> = ({
             <div className="flex flex-col sm:flex-row sm:justify-between gap-1 border-b border-[#F0EDE6] pb-2.5">
               <dt className="font-semibold text-[#525B6C]">만화 배치</dt>
               <dd className="font-bold text-[#1E2430]">
-                {selectedLayout.label} ({selectedLayout.gridDesc})
+                {selectedLayout.label} ({selectedLayout.gridDesc} · {selectedLayout.aspectDesc})
               </dd>
             </div>
             <div className="flex flex-col sm:flex-row sm:justify-between gap-1 border-b border-[#F0EDE6] pb-2.5">

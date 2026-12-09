@@ -2,20 +2,114 @@ import React from 'react';
 import { HairstyleOptionId } from '../types/comic';
 
 /**
- * Q5 머리 모양 비교 일러스트:
- * 동일한 얼굴 크기·위치·표정·상반신 구도와 여백을 유지하여
- * 5가지 머리 모양과 'AI에게 맡기기'의 차이를 한눈에 구별할 수 있도록 구성했습니다.
+ * Q5 머리 모양 비교 일러스트 (밝고 깔끔한 2D 웹툰풍):
+ * 다섯 가지 헤어스타일은 완전히 동일한 학생 얼굴, 표정, 옷, 조명, 배경과 구도(머리 위~가슴 윗부분, 끝이 잘리지 않음)를 유지하고,
+ * 'AI에게 맡기기'는 같은 학생에게 서로 다른 머리 모양을 적용한 작은 예시 3개와 반짝임을 함께 보여 줍니다.
  */
 export const HairstylePreviewSvg: React.FC<{
   hairstyleId: HairstyleOptionId;
   accentColor: string;
 }> = ({ hairstyleId, accentColor }) => {
-  const hairColor = '#2F2726';
-  const hairHighlight = '#4C403E';
-  const skinColor = '#FFE1C9';
-  const skinShadow = '#F3C7A9';
-  const shirtColor = hairstyleId === 'ai_choice' ? '#ECE8F8' : '#7B9BD1';
-  const strokeColor = '#2A2426';
+  const hairColor = '#252126';
+  const hairHighlight = '#4F4750';
+  const skinColor = '#FFE1CB';
+  const skinShadow = '#F2C5A8';
+  const shirtColor = '#E7F1EC';
+  const vestColor = '#66A88D';
+  const strokeColor = '#1E2430';
+
+  if (hairstyleId === 'ai_choice') {
+    const miniCard = (cx: number, cy: number, variant: 'short' | 'bob' | 'tied') => (
+      <g>
+        <rect
+          x={cx - 26}
+          y={cy - 24}
+          width="52"
+          height="48"
+          rx="10"
+          fill="#FFFFFF"
+          stroke={accentColor}
+          strokeWidth="2"
+        />
+        {variant === 'bob' && (
+          <path
+            d={`M${cx - 12} ${cy - 6} C${cx - 14} ${cy + 5} ${cx - 13} ${cy + 12} ${cx - 10} ${cy + 15} L${cx + 10} ${cy + 15} C${cx + 13} ${cy + 12} ${cx + 14} ${cy + 5} ${cx + 12} ${cy - 6} Z`}
+            fill={hairColor}
+            stroke={strokeColor}
+            strokeWidth="1.4"
+          />
+        )}
+        {variant === 'tied' && (
+          <g>
+            <path
+              d={`M${cx + 10} ${cy - 8} C${cx + 19} ${cy - 9} ${cx + 21} ${cy + 2} ${cx + 15} ${cy + 10} Z`}
+              fill={hairColor}
+              stroke={strokeColor}
+              strokeWidth="1.3"
+            />
+            <circle cx={cx + 11} cy={cy - 7} r="2.4" fill={accentColor} />
+          </g>
+        )}
+        <circle cx={cx} cy={cy - 1} r="11" fill={skinColor} stroke={strokeColor} strokeWidth="1.4" />
+        {variant === 'short' && (
+          <path
+            d={`M${cx - 11} ${cy - 2} C${cx - 11} ${cy - 15} ${cx + 11} ${cy - 15} ${cx + 11} ${cy - 2} L${cx + 6} ${cy - 6} L${cx} ${cy - 3} L${cx - 6} ${cy - 6} Z`}
+            fill={hairColor}
+            stroke={strokeColor}
+            strokeWidth="1.3"
+          />
+        )}
+        {variant === 'bob' && (
+          <path
+            d={`M${cx - 12} ${cy - 1} C${cx - 12} ${cy - 15} ${cx + 12} ${cy - 15} ${cx + 12} ${cy - 1} L${cx + 5} ${cy - 6} L${cx - 5} ${cy - 6} Z`}
+            fill={hairColor}
+            stroke={strokeColor}
+            strokeWidth="1.3"
+          />
+        )}
+        {variant === 'tied' && (
+          <path
+            d={`M${cx - 11} ${cy - 2} C${cx - 11} ${cy - 14} ${cx + 11} ${cy - 14} ${cx + 11} ${cy - 2} C${cx + 7} ${cy - 9} ${cx - 7} ${cy - 9} ${cx - 11} ${cy - 2} Z`}
+            fill={hairColor}
+            stroke={strokeColor}
+            strokeWidth="1.3"
+          />
+        )}
+        <circle cx={cx - 4} cy={cy} r="1.4" fill={strokeColor} />
+        <circle cx={cx + 4} cy={cy} r="1.4" fill={strokeColor} />
+        <path d={`M${cx - 2.5} ${cy + 5} Q${cx} ${cy + 7.5} ${cx + 2.5} ${cy + 5}`} fill="none" stroke={strokeColor} strokeWidth="1.2" strokeLinecap="round" />
+      </g>
+    );
+
+    return (
+      <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#E5E1D8] bg-[#FAF8F4]">
+        <svg viewBox="0 0 240 180" className="h-full w-full" role="img" aria-hidden="true">
+          <rect width="240" height="180" fill="#F8F9FC" />
+          {/* 중앙 같은 학생 상반신 (단정한 기본 실루엣) */}
+          <path d="M58 172 C62 142 78 130 100 130 C122 130 138 142 142 172 Z" fill={vestColor} stroke={strokeColor} strokeWidth="2" strokeLinejoin="round" />
+          <path d="M84 130 L100 146 L116 130 Z" fill={shirtColor} stroke={strokeColor} strokeWidth="1.8" strokeLinejoin="round" />
+          <rect x="92" y="114" width="16" height="18" rx="6" fill={skinShadow} />
+          <circle cx="72" cy="92" r="6.5" fill={skinColor} stroke={strokeColor} strokeWidth="1.8" />
+          <circle cx="128" cy="92" r="6.5" fill={skinColor} stroke={strokeColor} strokeWidth="1.8" />
+          <ellipse cx="100" cy="89" rx="26" ry="29" fill={skinColor} stroke={strokeColor} strokeWidth="2" />
+          <path d="M74 86 C73 56 127 56 126 86 C118 72 82 72 74 86 Z" fill={hairColor} stroke={strokeColor} strokeWidth="1.8" />
+          <circle cx="89" cy="89" r="2.7" fill={strokeColor} />
+          <circle cx="111" cy="89" r="2.7" fill={strokeColor} />
+          <path d="M94 101 Q100 106 106 101" fill="none" stroke={strokeColor} strokeWidth="2" strokeLinecap="round" />
+
+          {/* 오른쪽: 같은 학생의 다른 머리 모양 작은 예시 3개 */}
+          {miniCard(176, 44, 'short')}
+          {miniCard(198, 96, 'bob')}
+          {miniCard(168, 144, 'tied')}
+
+          {/* 작은 반짝임 효과 */}
+          <path d="M40 42 L43 50 L51 53 L43 56 L40 64 L37 56 L29 53 L37 50 Z" fill={accentColor} />
+          <path d="M138 30 L140 36 L146 38 L140 40 L138 46 L136 40 L130 38 L136 36 Z" fill={accentColor} />
+          <path d="M48 112 L50 116 L54 118 L50 120 L48 124 L46 120 L42 118 L46 116 Z" fill={accentColor} opacity="0.75" />
+        </svg>
+      </div>
+    );
+  }
 
   return (
     <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#E5E1D8] bg-[#FAF8F4]">
@@ -25,29 +119,15 @@ export const HairstylePreviewSvg: React.FC<{
         role="img"
         aria-hidden="true"
       >
-        <defs>
-          <linearGradient id={`hs-bg-${hairstyleId}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#F9F7F2" />
-            <stop offset="100%" stopColor="#EFECE3" />
-          </linearGradient>
-        </defs>
+        <rect width="240" height="180" fill="#F8F9FC" />
 
-        <rect width="240" height="180" fill={`url(#hs-bg-${hairstyleId})`} />
-
-        {/* 배경 은은한 원형 프레임 (충분한 상하좌우 여백 유지) */}
-        <circle
-          cx="120"
-          cy="94"
-          r="66"
-          fill="#FFFFFF"
-          stroke="#E5E0D5"
-          strokeWidth="1.5"
-        />
+        {/* 배경 부드러운 원형 스튜디오 백드롭 (충분한 여백) */}
+        <circle cx="120" cy="92" r="72" fill="#FFFFFF" stroke="#E5E1D8" strokeWidth="1.5" />
 
         {/* 뒤쪽 머리 실루엣 (단발 / 긴 머리 / 묶은 머리) */}
         {hairstyleId === 'bob' && (
           <path
-            d="M84 74 C76 92 75 118 82 128 C92 132 102 128 104 122 L136 122 C138 128 148 132 158 128 C165 118 164 92 156 74 Z"
+            d="M84 68 C75 88 76 112 85 120 C93 123 102 120 104 115 L136 115 C138 120 147 123 155 120 C164 112 165 88 156 68 Z"
             fill={hairColor}
             stroke={strokeColor}
             strokeWidth="2"
@@ -57,7 +137,7 @@ export const HairstylePreviewSvg: React.FC<{
 
         {hairstyleId === 'long' && (
           <path
-            d="M82 72 C72 95 70 135 76 168 L164 168 C170 135 168 95 158 72 Z"
+            d="M82 68 C72 90 71 132 78 158 C88 162 99 160 103 154 L137 154 C141 160 152 162 162 158 C169 132 168 90 158 68 Z"
             fill={hairColor}
             stroke={strokeColor}
             strokeWidth="2"
@@ -67,100 +147,89 @@ export const HairstylePreviewSvg: React.FC<{
 
         {hairstyleId === 'tied' && (
           <g>
-            {/* 묶은 머리 포니테일 */}
+            {/* 얼굴 옆으로 살짝 보이는 묶은 머리끈과 묶인 머리카락 */}
             <path
-              d="M148 64 C172 60 184 82 178 112 C173 128 160 134 156 122 C158 106 156 84 146 74 Z"
+              d="M150 66 C169 68 175 88 168 112 C164 122 156 125 152 117 C155 103 155 86 147 75 Z"
               fill={hairColor}
               stroke={strokeColor}
               strokeWidth="2"
               strokeLinejoin="round"
             />
-            {/* 머리끈 */}
             <ellipse
-              cx="151"
-              cy="67"
+              cx="152"
+              cy="71"
               rx="6"
               ry="7"
               fill={accentColor}
               stroke={strokeColor}
-              strokeWidth="1.6"
+              strokeWidth="1.8"
             />
           </g>
         )}
 
-        {/* 상반신 어깨 & 셔츠 (동일 위치) */}
+        {/* 상반신 어깨 & 옷 (머리 위~가슴 윗부분, 모든 옵션 100% 동일 좌표/색상) */}
         <path
-          d="M74 168 C78 140 96 130 120 130 C144 130 162 140 166 168 Z"
-          fill={shirtColor}
+          d="M72 168 C77 137 95 126 120 126 C145 126 163 137 168 168 Z"
+          fill={vestColor}
           stroke={strokeColor}
           strokeWidth="2"
           strokeLinejoin="round"
         />
-        {/* 셔츠 카라 */}
         <path
-          d="M104 130 L120 144 L136 130"
-          fill="#FFFFFF"
+          d="M99 126 L120 145 L141 126 Z"
+          fill={shirtColor}
           stroke={strokeColor}
           strokeWidth="1.8"
           strokeLinejoin="round"
         />
 
         {/* 목 */}
-        <rect
-          x="110"
-          y="112"
-          width="20"
-          height="22"
-          rx="8"
-          fill={skinShadow}
-        />
+        <rect x="111" y="109" width="18" height="20" rx="7" fill={skinShadow} />
 
-        {/* 양쪽 귀 */}
-        <circle cx="88" cy="89" r="7.5" fill={skinColor} stroke={strokeColor} strokeWidth="1.8" />
-        <circle cx="152" cy="89" r="7.5" fill={skinColor} stroke={strokeColor} strokeWidth="1.8" />
+        {/* 양쪽 귀 (짧은 머리·스포츠형·묶은 머리 등에서 또렷이 보임) */}
+        <circle cx="89" cy="83" r="7" fill={skinColor} stroke={strokeColor} strokeWidth="1.8" />
+        <circle cx="151" cy="83" r="7" fill={skinColor} stroke={strokeColor} strokeWidth="1.8" />
 
-        {/* 얼굴 (모든 옵션 동일 위치·크기) */}
+        {/* 얼굴 (5가지 모두 100% 동일 크기·위치) */}
         <ellipse
           cx="120"
-          cy="86"
-          rx="31"
-          ry="34"
+          cy="80"
+          rx="30"
+          ry="32"
           fill={skinColor}
           stroke={strokeColor}
           strokeWidth="2"
         />
 
-        {/* 앞머리 / 윗머리 스타일별 차별화 */}
+        {/* 5가지 헤어스타일별 앞/윗머리 라인 */}
         {hairstyleId === 'buzz_short' && (
           <g>
-            {/* 두피에 바짝 붙은 매우 짧은 스포츠형 머리 — 앞머리/볼륨 없음 */}
+            {/* 두피 가까이 아주 짧고 이마가 드러남 */}
             <path
-              d="M89 82 C89 56 103 48 120 48 C137 48 151 56 151 82 C148 67 137 60 120 60 C103 60 92 67 89 82 Z"
+              d="M90 73 C90 48 104 42 120 42 C136 42 150 48 150 73 C145 59 134 54 120 54 C106 54 95 59 90 73 Z"
               fill={hairColor}
               stroke={strokeColor}
               strokeWidth="1.8"
               strokeLinejoin="round"
             />
-            {/* 스포츠 컷의 짧게 깎은 결 표현 */}
-            <line x1="106" y1="53" x2="108" y2="57" stroke={hairHighlight} strokeWidth="1.5" strokeLinecap="round" />
-            <line x1="115" y1="51" x2="116" y2="56" stroke={hairHighlight} strokeWidth="1.5" strokeLinecap="round" />
-            <line x1="125" y1="51" x2="124" y2="56" stroke={hairHighlight} strokeWidth="1.5" strokeLinecap="round" />
-            <line x1="134" y1="53" x2="132" y2="57" stroke={hairHighlight} strokeWidth="1.5" strokeLinecap="round" />
+            <line x1="107" y1="47" x2="108" y2="51" stroke={hairHighlight} strokeWidth="1.5" strokeLinecap="round" />
+            <line x1="120" y1="45" x2="120" y2="50" stroke={hairHighlight} strokeWidth="1.5" strokeLinecap="round" />
+            <line x1="133" y1="47" x2="132" y2="51" stroke={hairHighlight} strokeWidth="1.5" strokeLinecap="round" />
           </g>
         )}
 
         {hairstyleId === 'short_bangs' && (
           <g>
-            {/* 볼륨감 있는 윗머리와 자연스러운 앞머리 */}
+            {/* 귀가 보이고 앞머리와 윗머리에 볼륨 */}
             <path
-              d="M87 83 C84 52 100 41 120 41 C141 41 156 53 153 83 C149 72 142 68 136 69 L131 76 L124 68 L116 77 L109 68 L100 75 C95 71 91 74 87 83 Z"
+              d="M88 73 C84 42 100 32 120 32 C140 32 156 42 152 73 C148 63 142 60 137 62 L131 69 L123 60 L115 70 L108 61 L99 68 C94 64 91 66 88 73 Z"
               fill={hairColor}
               stroke={strokeColor}
               strokeWidth="2"
               strokeLinejoin="round"
             />
             <path
-              d="M103 50 Q120 45 137 51"
+              d="M101 41 Q120 36 139 42"
               fill="none"
               stroke={hairHighlight}
               strokeWidth="2"
@@ -171,16 +240,16 @@ export const HairstylePreviewSvg: React.FC<{
 
         {hairstyleId === 'bob' && (
           <g>
-            {/* 단발머리 윗선 + 이마를 덮는 단정한 앞머리 + 턱선까지 내려오는 옆머리 */}
+            {/* 턱 근처까지 내려오고 어깨가 보임 */}
             <path
-              d="M84 88 C82 54 98 42 120 42 C142 42 158 54 156 88 L156 122 C149 124 144 120 144 112 L144 76 L133 73 L123 76 L112 73 L96 76 L96 112 C96 120 91 124 84 122 Z"
+              d="M85 80 C83 45 99 35 120 35 C141 35 157 45 155 80 L154 114 C148 116 144 112 144 104 L144 68 L133 65 L123 69 L112 65 L96 68 L96 104 C96 112 92 116 86 114 Z"
               fill={hairColor}
               stroke={strokeColor}
               strokeWidth="2"
               strokeLinejoin="round"
             />
             <path
-              d="M102 52 Q120 47 138 52"
+              d="M102 44 Q120 39 138 44"
               fill="none"
               stroke={hairHighlight}
               strokeWidth="2"
@@ -191,16 +260,16 @@ export const HairstylePreviewSvg: React.FC<{
 
         {hairstyleId === 'long' && (
           <g>
-            {/* 긴 머리 윗머리와 자연스러운 가르마 + 양옆으로 흐르는 긴 머리카락 */}
+            {/* 풀어 내린 머리카락이 어깨 아래까지 내려오며 끝이 잘리지 않음 */}
             <path
-              d="M85 90 C84 54 100 42 120 42 C140 42 156 54 155 90 L160 158 C153 160 147 156 146 146 L146 76 C135 66 126 62 120 65 C114 62 105 66 94 76 L94 146 C93 156 87 160 80 158 Z"
+              d="M84 82 C83 45 99 35 120 35 C141 35 157 45 156 82 L162 152 C156 156 148 154 146 144 L146 68 C135 58 126 55 120 58 C114 55 105 58 94 68 L94 144 C92 154 84 156 78 152 Z"
               fill={hairColor}
               stroke={strokeColor}
               strokeWidth="2"
               strokeLinejoin="round"
             />
             <path
-              d="M104 51 Q114 47 120 50 Q126 47 136 51"
+              d="M103 44 Q113 40 120 43 Q127 40 137 44"
               fill="none"
               stroke={hairHighlight}
               strokeWidth="2"
@@ -211,16 +280,16 @@ export const HairstylePreviewSvg: React.FC<{
 
         {hairstyleId === 'tied' && (
           <g>
-            {/* 뒤로 깔끔히 넘겨 묶은 앞머리 라인 */}
+            {/* 깔끔하게 넘긴 앞머리 + 귀가 드러남 */}
             <path
-              d="M88 82 C88 53 102 44 120 44 C138 44 152 53 152 82 C144 65 133 60 120 60 C107 60 96 65 88 82 Z"
+              d="M89 74 C89 45 103 37 120 37 C137 37 151 45 151 74 C144 59 133 54 120 54 C107 54 96 59 89 74 Z"
               fill={hairColor}
               stroke={strokeColor}
               strokeWidth="2"
               strokeLinejoin="round"
             />
             <path
-              d="M104 53 Q120 49 136 54"
+              d="M103 45 Q120 41 137 46"
               fill="none"
               stroke={hairHighlight}
               strokeWidth="1.8"
@@ -229,38 +298,17 @@ export const HairstylePreviewSvg: React.FC<{
           </g>
         )}
 
-        {hairstyleId === 'ai_choice' && (
-          <g>
-            {/* 부드러운 점선 실루엣 + 별 반짝임 */}
-            <path
-              d="M86 84 C85 52 100 42 120 42 C140 42 155 52 154 84 C146 68 134 62 120 62 C106 62 94 68 86 84 Z"
-              fill={`${accentColor}2A`}
-              stroke={accentColor}
-              strokeWidth="2"
-              strokeDasharray="5 4"
-            />
-            {/* 반짝이 별 아이콘 2개 */}
-            <path
-              d="M174 44 L177 52 L185 55 L177 58 L174 66 L171 58 L163 55 L171 52 Z"
-              fill={accentColor}
-            />
-            <path
-              d="M66 56 L68 61 L73 63 L68 65 L66 70 L64 65 L59 63 L64 61 Z"
-              fill={accentColor}
-              opacity="0.75"
-            />
-          </g>
-        )}
-
-        {/* 눈썹, 눈, 볼터치, 미소 (모든 옵션 동일 좌표) */}
-        <path d="M101 76 Q107 73 113 76" fill="none" stroke={strokeColor} strokeWidth="1.8" strokeLinecap="round" />
-        <path d="M127 76 Q133 73 139 76" fill="none" stroke={strokeColor} strokeWidth="1.8" strokeLinecap="round" />
-        <circle cx="107" cy="86" r="3" fill={strokeColor} />
-        <circle cx="133" cy="86" r="3" fill={strokeColor} />
-        <ellipse cx="99" cy="94" rx="4.5" ry="2.5" fill="#F4A59A" opacity="0.55" />
-        <ellipse cx="141" cy="94" rx="4.5" ry="2.5" fill="#F4A59A" opacity="0.55" />
+        {/* 눈썹, 눈, 볼터치, 미소 (5가지 100% 동일 좌표·표정) */}
+        <path d="M101 70 Q107 67 113 70" fill="none" stroke={strokeColor} strokeWidth="1.8" strokeLinecap="round" />
+        <path d="M127 70 Q133 67 139 70" fill="none" stroke={strokeColor} strokeWidth="1.8" strokeLinecap="round" />
+        <circle cx="107" cy="80" r="3" fill={strokeColor} />
+        <circle cx="133" cy="80" r="3" fill={strokeColor} />
+        <circle cx="106" cy="79" r="1" fill="#FFFFFF" />
+        <circle cx="132" cy="79" r="1" fill="#FFFFFF" />
+        <ellipse cx="99" cy="88" rx="4.5" ry="2.4" fill="#F4A59A" opacity="0.55" />
+        <ellipse cx="141" cy="88" rx="4.5" ry="2.4" fill="#F4A59A" opacity="0.55" />
         <path
-          d="M113 99 Q120 105 127 99"
+          d="M113 94 Q120 100 127 94"
           fill="none"
           stroke={strokeColor}
           strokeWidth="2.1"

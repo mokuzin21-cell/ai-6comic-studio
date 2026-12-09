@@ -144,11 +144,14 @@ export const Step5DesignSettings: React.FC<Step5DesignSettingsProps> = ({
                 <ComicLayoutPreview layoutId={lay.id} accentColor={accentColor} />
 
                 <p className="mt-4 text-sm font-bold" style={{ color: accentColor }}>
-                  배치 {lay.badge} · {lay.gridDesc}
+                  배치 {lay.badge} · {lay.gridDesc} · {lay.aspectDesc}
                 </p>
                 <h4 className="mt-1 text-xl font-bold text-[#1E2430]">{lay.label}</h4>
-                <p className="mt-1.5 text-sm sm:text-base text-[#4A5364]">
-                  {lay.orderDesc} · {lay.aspectDesc}
+                <p className="mt-1.5 text-sm sm:text-base font-medium text-[#333B4A] leading-relaxed">
+                  {lay.studentDesc}
+                </p>
+                <p className="mt-1 text-xs sm:text-sm text-[#525B6C]">
+                  읽는 순서: {lay.orderDesc}
                 </p>
               </button>
             );

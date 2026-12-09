@@ -58,8 +58,10 @@ export interface LayoutOption {
   badge: string;
   label: string;
   gridDesc: string;
+  studentDesc: string;
   orderDesc: string;
   aspectDesc: string;
+  aspectRatio: '2:3' | '3:2';
 }
 
 export const COMIC_LAYOUT_OPTIONS: LayoutOption[] = [
@@ -67,17 +69,21 @@ export const COMIC_LAYOUT_OPTIONS: LayoutOption[] = [
     id: 'vertical_2x3',
     badge: 'A',
     label: '세로형 6컷 만화',
-    gridDesc: '2열 × 3행 배치',
+    gridDesc: '한 줄에 2컷 × 3줄',
+    studentDesc: '한 줄에 두 컷씩 읽어요. 가운데 줄의 두 컷은 비스듬한 선으로 나뉘어요.',
     orderDesc: '왼쪽에서 오른쪽, 위에서 아래 순서',
-    aspectDesc: '전체 이미지 비율 2:3 권장',
+    aspectDesc: '전체 이미지 비율 2:3',
+    aspectRatio: '2:3',
   },
   {
     id: 'horizontal_3x2',
     badge: 'B',
     label: '가로형 6컷 만화',
-    gridDesc: '3열 × 2행 배치',
+    gridDesc: '한 줄에 3컷 × 2줄',
+    studentDesc: '한 줄에 세 컷씩 읽어요. 첫 컷과 마지막 컷이 더 넓어요.',
     orderDesc: '왼쪽에서 오른쪽, 위에서 아래 순서',
-    aspectDesc: '전체 이미지 비율 3:2 권장',
+    aspectDesc: '전체 이미지 비율 3:2',
+    aspectRatio: '3:2',
   },
 ];
 
