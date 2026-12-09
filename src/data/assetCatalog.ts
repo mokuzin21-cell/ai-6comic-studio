@@ -111,7 +111,7 @@ export function buildAssetCatalog(): AssetCatalogEntry[] {
     }
   }
 
-  // 6. 캐릭터 선택지
+  // 6. 캐릭터 선택지 (STEP 2)
   for (const ch of CHARACTER_SOURCE_OPTIONS) {
     const asset = getImageAsset(ch.imageKey);
     entries.push({
@@ -121,11 +121,11 @@ export function buildAssetCatalog(): AssetCatalogEntry[] {
       materialId: null,
       questionId: 'step2_source',
       optionId: ch.id,
-      imagePath: asset.src ?? null,
+      imagePath: asset.src ?? `inline-svg://character/${ch.id}`,
       altText: ch.altText,
-      imageStyle: '캐릭터 안내 카드',
+      imageStyle: '캐릭터 안내 일러스트',
       imageDescription: ch.description,
-      assetStatus: asset.src ? 'registered' : 'unregistered',
+      assetStatus: 'registered',
     });
   }
 
@@ -142,7 +142,7 @@ export function buildAssetCatalog(): AssetCatalogEntry[] {
       altText: `${st.label} 스타일 비교 일러스트`,
       imageStyle: st.label,
       imageDescription: st.shortDesc,
-      assetStatus: st.id === 'keep_original' ? 'unregistered' : 'registered',
+      assetStatus: 'registered',
     });
   }
 

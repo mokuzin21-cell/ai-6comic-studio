@@ -26,15 +26,11 @@ import {
 function createInitialCharacter(): CharacterConfig {
   return {
     sourceType: null,
-    uploadedImageDataUrl: null,
-    uploadedFileName: null,
     name: '',
-    nameUndecided: false,
-    species: '',
-    customSpecies: '',
-    vibe: '',
-    colors: [],
-    aiPickColors: false,
+    genderLook: '',
+    studentAge: '',
+    glasses: '',
+    hairstyle: '',
   };
 }
 
@@ -205,17 +201,13 @@ export default function App() {
 
   const handleCharacterChange = (nextChar: CharacterConfig) => {
     setState((prev) => {
-      const wasUploaded =
-        prev.character.sourceType === 'self_lookalike' ||
-        prev.character.sourceType === 'my_character';
-      const isNowUploaded =
-        nextChar.sourceType === 'self_lookalike' ||
-        nextChar.sourceType === 'my_character';
+      const wasExisting = prev.character.sourceType === 'existing_character';
+      const isNowExisting = nextChar.sourceType === 'existing_character';
 
       let nextArtStyle = prev.design.artStyle;
-      if (!wasUploaded && isNowUploaded) {
+      if (!wasExisting && isNowExisting) {
         nextArtStyle = 'keep_original';
-      } else if (wasUploaded && !isNowUploaded && nextArtStyle === 'keep_original') {
+      } else if (wasExisting && !isNowExisting && nextArtStyle === 'keep_original') {
         nextArtStyle = '3d_animation';
       }
 
@@ -307,7 +299,7 @@ export default function App() {
       case 2:
         return {
           message: '이번에는 우리 만화의 주인공을 정할 차례야!',
-          subMessage: '내 캐릭터 그림을 올리거나, 쉬운 카드로 새로운 캐릭터를 만들 수 있어요.',
+          subMessage: '예전에 만든 캐릭터 그림을 쓰거나, 만화 속 내 모습을 골라 볼 수 있어요.',
         };
       case 3:
         return {
@@ -326,16 +318,17 @@ export default function App() {
         };
       case 6:
         return {
-          message: '정말 잘했어! 이제 프롬프트를 복사해서 ChatGPT에 붙여넣어 보자.',
-          subMessage: '기존 캐릭터를 골랐다면 내 캐릭터 그림도 함께 올리는 걸 잊지 마!',
+          message: '정말 잘했어! 이제 프롬프트를 복사해서 ChatGPT나 Gemini에 붙여넣어 보자.',
+          subMessage:
+            state.character.sourceType === 'existing_character'
+              ? '기존 캐릭터를 골랐으니 내 캐릭터 그림을 함께 첨부해서 보내세요!'
+              : '만화 속 내 모습과 이야기가 프롬프트에 모두 담겨 있어요.',
         };
     }
   };
 
   const mascotCopy = getMascotMessage();
-  const hasUploadedCharacter =
-    state.character.sourceType === 'self_lookalike' ||
-    state.character.sourceType === 'my_character';
+  const hasExistingCharacter = state.character.sourceType === 'existing_character';
 
   return (
     <div
@@ -447,8 +440,8 @@ export default function App() {
           <Step5DesignSettings
             design={state.design}
             storyTitle={state.storyTitle}
-            hasUploadedCharacter={hasUploadedCharacter}
-            uploadedPreviewUrl={state.character.uploadedImageDataUrl}
+            hasUploadedCharacter={hasExistingCharacter}
+            uploadedPreviewUrl={null}
             accentColor={accentColor}
             bgColor={themeBgColor}
             onChange={(nextDesign) =>
@@ -472,7 +465,7 @@ export default function App() {
       </main>
 
       <footer className="border-t border-[#E5E1D8] bg-white py-5 text-center text-sm text-[#525B6C]">
-        <p>AI로 만드는 나만의 6컷 만화 V1.0 · 나의 이야기를 특별한 만화로!</p>
+        <p>AI로 만드는 나만의 6컷 만화 V1.1 · 나의 이야기를 특별한 만화로!</p>
       </footer>
 
       {/* 초기화 확인 모달 */}

@@ -32,6 +32,10 @@ import {
   Wand2,
 } from 'lucide-react';
 import { getImageAsset } from '../data/assets';
+import {
+  StepSceneIllustrationSvg,
+  hasSceneIllustrationSvg,
+} from './StepSceneIllustrations';
 
 interface AssetVisualProps {
   imageKey: string;
@@ -103,6 +107,14 @@ export const AssetVisual: React.FC<AssetVisualProps> = ({
           onError={() => setImgFailed(true)}
           className="h-full w-full object-cover"
         />
+      </div>
+    );
+  }
+
+  if (hasSceneIllustrationSvg(imageKey)) {
+    return (
+      <div className={className}>
+        <StepSceneIllustrationSvg imageKey={imageKey} altText={resolvedAlt} />
       </div>
     );
   }

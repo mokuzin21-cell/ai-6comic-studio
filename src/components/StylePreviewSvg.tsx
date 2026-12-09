@@ -1,6 +1,8 @@
 import React from 'react';
 import { ArtStyleId, ComicLayoutId, ComicTextModeId } from '../types/comic';
 
+import { StepSceneIllustrationSvg } from './StepSceneIllustrations';
+
 /**
  * 6개 그림 스타일 비교 일러스트:
  * 동일한 주인공 캐릭터(붓을 들고 웃는 학생), 동일한 행동, 동일한 공원 벤치와 나무 배경·구도를 유지하고
@@ -11,18 +13,22 @@ export const ArtStyleComparisonVisual: React.FC<{ styleId: ArtStyleId; uploadedP
   uploadedPreviewUrl,
 }) => {
   if (styleId === 'keep_original') {
-    return (
-      <div className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl border border-[#E5E1D8] bg-[#FAF8F4] p-3">
-        {uploadedPreviewUrl ? (
+    if (uploadedPreviewUrl) {
+      return (
+        <div className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl border border-[#E5E1D8] bg-[#FAF8F4] p-3">
           <img
             src={uploadedPreviewUrl}
-            alt="내가 첨부한 원본 캐릭터 그림 스타일"
+            alt="내가 첨부할 원본 캐릭터 그림 스타일"
             className="h-full w-full object-contain"
           />
-        ) : (
-          <span className="text-sm font-semibold text-[#525B6C]">원본 캐릭터 스타일 유지</span>
-        )}
-      </div>
+        </div>
+      );
+    }
+    return (
+      <StepSceneIllustrationSvg
+        imageKey="char_existing"
+        altText="기존 캐릭터 그림의 원래 스타일 유지 예시"
+      />
     );
   }
 

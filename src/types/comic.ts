@@ -2,7 +2,18 @@ export type StepNumber = 1 | 2 | 3 | 4 | 5 | 6;
 
 export type MainThemeId = 'dreams' | 'digital' | 'routine' | 'courage';
 
-export type CharacterSourceType = 'self_lookalike' | 'my_character' | 'new_character';
+export type CharacterSourceType = 'existing_character' | 'new_character';
+
+export type GenderLookId = 'male_student' | 'female_student' | 'ai_choice';
+export type StudentAgeId = 'elementary' | 'middle' | 'high';
+export type GlassesOptionId = 'with_glasses' | 'no_glasses' | 'ai_choice';
+export type HairstyleOptionId =
+  | 'buzz_short'
+  | 'short_bangs'
+  | 'bob'
+  | 'long'
+  | 'tied'
+  | 'ai_choice';
 
 export type QuestionSelectionType = 'single' | 'multi' | 'confirm';
 
@@ -161,15 +172,11 @@ export interface QuestionAnswer {
 
 export interface CharacterConfig {
   sourceType: CharacterSourceType | null;
-  uploadedImageDataUrl: string | null;
-  uploadedFileName: string | null;
   name: string;
-  nameUndecided: boolean;
-  species: string;
-  customSpecies: string;
-  vibe: string;
-  colors: string[];
-  aiPickColors: boolean;
+  genderLook: GenderLookId | '';
+  studentAge: StudentAgeId | '';
+  glasses: GlassesOptionId | '';
+  hairstyle: HairstyleOptionId | '';
 }
 
 export interface StoryPanel {

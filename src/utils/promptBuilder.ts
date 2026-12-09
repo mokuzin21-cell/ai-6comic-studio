@@ -55,15 +55,107 @@ function cleanText(value: string | null | undefined, fallback = ''): string {
   return trimmed || fallback;
 }
 
+function getStudentAgeLabel(age: PracticeState['character']['studentAge']): string {
+  switch (age) {
+    case 'elementary':
+      return '초등학생';
+    case 'middle':
+      return '중학생';
+    case 'high':
+      return '고등학생';
+    default:
+      return '고등학생';
+  }
+}
+
+function getGenderLookPromptText(genderLook: PracticeState['character']['genderLook']): string {
+  switch (genderLook) {
+    case 'male_student':
+      return '남학생';
+    case 'female_student':
+      return '여학생';
+    case 'ai_choice':
+    default:
+      return '이야기 분위기에 자연스럽게 어울리는 학생 모습 (성별 표현은 AI에게 맡김)';
+  }
+}
+
+function getGlassesPromptText(glasses: PracticeState['character']['glasses']): string {
+  switch (glasses) {
+    case 'with_glasses':
+      return '안경을 착용함 (모든 등장 장면에서 안경 착용 특징 유지)';
+    case 'no_glasses':
+      return '안경을 착용하지 않음';
+    case 'ai_choice':
+    default:
+      return '이야기와 캐릭터 인상에 어울리게 AI가 자연스럽게 결정';
+  }
+}
+
+function getHairstylePromptText(hairstyle: PracticeState['character']['hairstyle']): string {
+  switch (hairstyle) {
+    case 'buzz_short':
+      return '스포츠형 짧은 머리 (두피에 가깝게 아주 짧고 깔끔하게 다듬은 머리, 앞머리 없이 이마가 드러남)';
+    case 'short_bangs':
+      return '짧은 머리 (윗머리 볼륨과 앞머리가 자연스럽게 보이는 단정한 짧은 머리)';
+    case 'bob':
+      return '단발머리 (턱선에서 어깨 위 길이로 깔끔하게 내려오는 머리)';
+    case 'long':
+      return '긴 머리 (어깨 아래로 길게 내려오는 머리)';
+    case 'tied':
+      return '묶은 머리 (머리카락을 뒤로 단정하게 하나로 묶은 모양)';
+    case 'ai_choice':
+    case '':
+    default:
+      return '이야기와 캐릭터에 자연스럽게 어울리는 단정한 머리 모양 (AI가 알맞게 결정)';
+  }
+}
+
+function hasFutureSelfStoryProgression(topicId: string | null): boolean {
+  return topicId === 'topic_dream_job' || topicId === 'topic_favorite_activity';
+}
+
+function getPanelAgeDirective(
+  topicId: string | null,
+  panelNumber: number,
+  startingAgeLabel: string,
+  sceneText: string
+): string {
+  if (topicId === 'topic_dream_job') {
+    if (panelNumber === 2) {
+      return `${startingAgeLabel} 모습의 주인공이 미래를 상상하는 장면 (상상 속 말풍선이나 그림에 미래의 모습이 함께 나올 경우, 그 상상 속 미래의 인물만 30대 초반의 어른으로 표현하고 현재의 주인공은 ${startingAgeLabel} 나이를 그대로 유지)`;
+    }
+    if (panelNumber === 5 || panelNumber === 6) {
+      return '시간이 흘러 꿈을 이룬 30대 초반의 어른 모습 (학생 시절 주인공과 같은 얼굴 특징·안경 여부를 자연스럽게 이어 동일 인물임이 드러나게 표현)';
+    }
+    return `${startingAgeLabel} 나이의 학생 모습 유지`;
+  }
+
+  if (topicId === 'topic_favorite_activity') {
+    if (panelNumber === 3) {
+      return `${startingAgeLabel} 모습의 주인공이 앞으로의 목표를 기대하는 장면 (상상 속 미래의 모습이 함께 나온다면 그 상상 속 모습만 30대 초반의 어른으로 표현하고 현재의 주인공은 ${startingAgeLabel} 유지)`;
+    }
+    if (panelNumber === 5 || panelNumber === 6) {
+      return '시간이 흐른 뒤 미래의 30대 초반 어른 모습 (학생 시절 주인공과 같은 얼굴 특징·안경 여부를 자연스럽게 이어 동일 인물임이 드러나게 표현)';
+    }
+    return `${startingAgeLabel} 나이의 학생 모습 유지`;
+  }
+
+  // 기타 주제에서도 수동 편집 등으로 명확히 미래 성인 장면이 서술된 경우에만 예외 반영
+  if (/30대|어른이 된|미래의 나/.test(sceneText)) {
+    return '시간이 흐른 미래의 30대 초반 어른 모습 (학생 시절 얼굴 특징과 안경 여부 유지)';
+  }
+
+  return `${startingAgeLabel} 나이의 학생 모습 유지`;
+}
+
 export function buildFinalComicPrompt(state: PracticeState): string {
   const theme = getMainThemeById(state.selectedMainThemeId);
   const subTheme = getSubThemeById(state.selectedSubThemeId);
   const topic = getTopicById(state.selectedTopicId);
   const heroName = getCharacterDisplayName(state);
 
-  const isUploadedChar =
-    state.character.sourceType === 'self_lookalike' ||
-    state.character.sourceType === 'my_character';
+  const isExistingCharacter = state.character.sourceType === 'existing_character';
 
   const allArtStyles = [...ART_STYLE_OPTIONS, KEEP_ORIGINAL_STYLE_OPTION];
   const selectedArtStyle =
@@ -76,18 +168,25 @@ export function buildFinalComicPrompt(state: PracticeState): string {
     .filter(Boolean);
   const topicSummary = topicParts.length > 0 ? topicParts.join(' > ') : '나의 이야기';
 
-  const safeTitle = cleanText(state.storyTitle, `${heroName}의 6컷 만화`);
+  const safeTitle = cleanText(
+    state.storyTitle,
+    heroName === '나' ? '나의 6컷 만화' : `${heroName}의 6컷 만화`
+  );
   const needsAnyKoreanTextInImage =
     state.design.textMode !== 'image_only' ||
     state.design.includeTitle ||
     state.design.includePanelNumbers;
+
+  const startingAgeLabel = getStudentAgeLabel(state.character.studentAge);
+  const usesFutureAgeRule =
+    !isExistingCharacter && hasFutureSelfStoryProgression(state.selectedTopicId);
 
   const lines: string[] = [];
 
   // 1. 이미지 생성 요청
   lines.push('[이미지 생성 요청]');
   lines.push(
-    '고등학교 학생이 만든 이야기를 바탕으로, 따뜻하고 읽기 쉬운 6컷 만화 이미지 한 장을 생성해 주세요.'
+    '학생이 직접 구성한 이야기를 바탕으로, 따뜻하고 읽기 쉬운 6컷 만화 이미지 한 장을 생성해 주세요.'
   );
   lines.push('');
 
@@ -105,40 +204,51 @@ export function buildFinalComicPrompt(state: PracticeState): string {
   }
   lines.push('');
 
-  // 4. 주인공 캐릭터
+  // 4. 주인공 캐릭터 (현재 선택된 방식만 반영)
   lines.push('[주인공 캐릭터]');
-  if (isUploadedChar) {
-    const typeLabel =
-      state.character.sourceType === 'self_lookalike'
-        ? '나를 닮은 기존 캐릭터 이미지'
-        : '내가 만든 기존 캐릭터 이미지';
-    lines.push(`- 캐릭터 종류: ${typeLabel} (사용자가 함께 첨부한 원본 이미지 참조)`);
-    lines.push(`- 주인공 이름: ${heroName}`);
+  if (isExistingCharacter) {
     lines.push(
-      '- 캐릭터 일관성 유지(필수): 함께 첨부한 원본 캐릭터 이미지의 얼굴 생김새, 눈·코·입 특징, 머리 모양, 체형, 의상, 대표색, 소품 등 고유한 특징을 1컷부터 6컷까지 변형 없이 동일하게 유지해 주세요.'
+      '- 캐릭터 방식: 기존 캐릭터로 만들기 (사용자가 프롬프트와 함께 첨부한 기존 캐릭터 그림을 주인공으로 사용)'
+    );
+    lines.push(
+      '- 참조 이미지 활용(필수): 함께 첨부한 캐릭터 그림의 주인공을 1컷부터 6컷까지 동일한 주인공으로 등장시켜 주세요.'
+    );
+    lines.push(
+      '- 캐릭터 일관성 유지(필수): 첨부한 그림의 얼굴 생김새, 눈·코·입 특징, 머리 모양, 체형, 의상 분위기, 대표 색상 등 고유한 시각적 특징을 1컷부터 6컷까지 변형 없이 일관되게 유지해 주세요.'
+    );
+    lines.push(
+      '- 장면별 행동·의상 조화: 캐릭터의 정체성과 얼굴 특징은 그대로 지키면서, 각 장면의 활동과 장소에 맞는 자연스러운 포즈·표정·소품(필요한 복장 변화 포함)으로 그려 주세요.'
     );
   } else {
-    const speciesLabel =
-      state.character.species === '직접 입력하기'
-        ? cleanText(state.character.customSpecies, '창작 캐릭터')
-        : cleanText(state.character.species, '창작 캐릭터');
-    const vibeLabel = cleanText(state.character.vibe, '따뜻하고 친근한');
-    const colorLabel = state.character.aiPickColors
-      ? '이야기 분위기에 어울리는 조화로운 대표 색상'
-      : state.character.colors.length > 0
-      ? state.character.colors.join(', ')
-      : '부드럽고 편안한 파스텔 톤 색상';
-
-    lines.push('- 캐릭터 종류: 새롭게 만드는 오리지널 캐릭터');
+    const hasCustomName = Boolean(state.character.name.trim());
+    lines.push('- 캐릭터 방식: 새 캐릭터 만들기 (한국 학생 주인공 창작)');
     lines.push(
-      `- 주인공 이름: ${state.character.nameUndecided ? '이름 미정 (이미지 내 이름 표기 생략)' : heroName}`
+      hasCustomName
+        ? `- 주인공 이름: ${heroName}`
+        : '- 주인공 호칭: 나 (별도의 캐릭터 이름 없이 이야기 속 1인칭 학생 주인공으로 표현)'
     );
-    lines.push(`- 외형 특징: ${speciesLabel}`);
-    lines.push(`- 분위기: ${vibeLabel} 느낌`);
-    lines.push(`- 대표 색상: ${colorLabel}`);
+    lines.push(`- 학생 모습: ${getGenderLookPromptText(state.character.genderLook)}`);
+    lines.push(`- 이야기 시작 연령대: ${startingAgeLabel}`);
+    lines.push(`- 안경 착용 여부: ${getGlassesPromptText(state.character.glasses)}`);
+    lines.push(`- 머리 모양: ${getHairstylePromptText(state.character.hairstyle)}`);
     lines.push(
-      '- 창작 및 일관성 조건: 기존 유명 만화나 애니메이션 캐릭터를 닮거나 모방하지 않는 독창적인 디자인으로 만들고, 1컷부터 6컷까지 주인공의 얼굴, 비율, 의상, 대표 색상을 일관되게 유지해 주세요.'
+      '- 복장 및 소품 표현: 각 컷의 장소, 활동, 역할(예: 교실, 집, 실외 활동, 미래 직업 등)에 자연스럽게 어울리는 복장과 소품을 맞추어 그려 주세요.'
     );
+    if (usesFutureAgeRule) {
+      lines.push(
+        `- 성장 및 미래 모습 연령 규칙(필수): 학생 시절 장면은 선택한 '${startingAgeLabel}' 나이로 그리고, 시간이 흘러 미래의 내가 실제로 등장하는 장면(5컷, 6컷)은 시작 연령대가 초·중·고등학생 중 무엇이든 상관없이 '30대 초반의 어른'으로 표현해 주세요.`
+      );
+      lines.push(
+        `- 상상 장면 구분 규칙: 학생 주인공이 미래를 상상하는 장면(2컷 등)에서 학생 시절의 나와 상상 속 미래의 내가 함께 등장할 때는, 상상 속 미래의 인물에게만 '30대 초반의 어른' 설정을 적용하고 현재의 주인공은 '${startingAgeLabel}' 나이를 그대로 유지해 주세요.`
+      );
+      lines.push(
+        '- 동일 인물 연결성(필수): 학생 시절의 나와 30대 초반 어른이 된 미래의 나는 얼굴형, 눈매·표정 특징, 안경 착용 여부(안경을 쓰는 설정이면 계속 착용)를 자연스럽게 이어 서로 같은 사람임이 한눈에 보이게 그려 주세요.'
+      );
+    } else {
+      lines.push(
+        `- 연령 및 일관성 유지(필수): 1컷부터 6컷까지 주인공을 '${startingAgeLabel}' 나이와 동일한 얼굴·머리 모양·안경 설정으로 일관되게 유지해 주세요. 기존 유명 만화나 애니메이션 캐릭터를 모방하지 않는 독창적인 디자인으로 그려 주세요.`
+      );
+    }
   }
   lines.push('');
 
@@ -167,6 +277,16 @@ export function buildFinalComicPrompt(state: PracticeState): string {
   for (const panel of state.panels) {
     lines.push(`${panel.panelNumber}컷. ${cleanText(panel.panelTitle, panel.defaultTitle)}`);
     lines.push(`- 장면: ${cleanText(panel.sceneDescription, '이야기 장면')}`);
+    if (!isExistingCharacter) {
+      lines.push(
+        `- 주인공 연령·모습: ${getPanelAgeDirective(
+          state.selectedTopicId,
+          panel.panelNumber,
+          startingAgeLabel,
+          panel.sceneDescription
+        )}`
+      );
+    }
     if (cleanText(panel.characterAction)) {
       lines.push(`- 주인공 행동: ${cleanText(panel.characterAction)}`);
     }
@@ -225,7 +345,7 @@ export function buildFinalComicPrompt(state: PracticeState): string {
 
   // 11. 교육 및 안전 표현 조건
   lines.push('[교육 및 안전 표현 조건]');
-  lines.push('- 고등학교 학생 눈높이에 어울리는 따뜻하고 존중감 있는 분위기로 그려 주세요.');
+  lines.push('- 학생 눈높이에 어울리는 따뜻하고 존중감 있는 분위기로 그려 주세요.');
   lines.push('- 폭력적이거나 지나치게 위협적인 장면, 과도한 공포감, 신체 노출, 특정 외모나 장애를 비하하거나 놀리는 묘사는 절대 포함하지 마세요.');
   for (const extraRule of getTopicSpecificSafetyGuidelines(state)) {
     lines.push(extraRule);

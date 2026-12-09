@@ -10,6 +10,12 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import {
+  GENDER_LOOK_OPTIONS,
+  GLASSES_OPTIONS,
+  HAIRSTYLE_OPTIONS,
+  STUDENT_AGE_OPTIONS,
+} from '../data/characterOptions';
+import {
   ART_STYLE_OPTIONS,
   COMIC_LAYOUT_OPTIONS,
   COMIC_TEXT_MODE_OPTIONS,
@@ -46,9 +52,7 @@ export const Step6FinalResult: React.FC<Step6FinalResultProps> = ({
   const topic = getTopicById(state.selectedTopicId);
   const heroName = getCharacterDisplayName(state);
 
-  const isExistingCharacter =
-    state.character.sourceType === 'self_lookalike' ||
-    state.character.sourceType === 'my_character';
+  const isExistingCharacter = state.character.sourceType === 'existing_character';
 
   const allStyles = [KEEP_ORIGINAL_STYLE_OPTION, ...ART_STYLE_OPTIONS];
   const selectedStyle =
@@ -60,6 +64,16 @@ export const Step6FinalResult: React.FC<Step6FinalResultProps> = ({
     COMIC_TEXT_MODE_OPTIONS[0];
 
   const finalPrompt = buildFinalComicPrompt(state);
+
+  const genderLabel =
+    GENDER_LOOK_OPTIONS.find((o) => o.id === state.character.genderLook)?.label ?? 'AI에게 맡기기';
+  const ageLabel =
+    STUDENT_AGE_OPTIONS.find((o) => o.id === state.character.studentAge)?.label ?? '고등학생';
+  const glassesLabel =
+    GLASSES_OPTIONS.find((o) => o.id === state.character.glasses)?.label ?? 'AI에게 맡기기';
+  const hairstyleLabel = state.character.hairstyle
+    ? HAIRSTYLE_OPTIONS.find((o) => o.id === state.character.hairstyle)?.label ?? 'AI에게 맡기기'
+    : '선택 안 함 (AI 추천)';
 
   const handleCopyPrompt = async () => {
     try {
@@ -86,17 +100,14 @@ export const Step6FinalResult: React.FC<Step6FinalResultProps> = ({
 
   const guideSteps = isExistingCharacter
     ? [
-        '프롬프트 복사하기 버튼을 누르세요.',
-        'ChatGPT를 열어 주세요.',
-        '내가 준비한 원본 캐릭터 이미지를 직접 첨부해 주세요.',
-        '복사한 프롬프트를 붙여넣어 주세요.',
-        'AI에게 나만의 6컷 만화를 만들어 달라고 요청하세요.',
+        '아래에서 ‘프롬프트 복사하기’ 버튼을 눌러 만화 프롬프트를 복사해요.',
+        'ChatGPT 또는 Gemini를 열어 입력 칸에 복사한 프롬프트를 붙여넣어요.',
+        '예전에 만든 내 캐릭터 그림을 함께 첨부하고 보내면 6컷 만화가 완성돼요!',
       ]
     : [
-        '프롬프트 복사하기 버튼을 누르세요.',
-        'ChatGPT를 열어 주세요.',
-        '복사한 프롬프트를 붙여넣어 주세요.',
-        'AI에게 나만의 6컷 만화를 만들어 달라고 요청하세요.',
+        '아래에서 ‘프롬프트 복사하기’ 버튼을 눌러 만화 프롬프트를 복사해요.',
+        'ChatGPT 또는 Gemini를 열어 입력 칸에 복사한 프롬프트를 붙여넣어요.',
+        '그대로 보내면 내가 고른 모습과 이야기로 6컷 만화가 그려져요!',
       ];
 
   const showDialogue =
@@ -118,18 +129,28 @@ export const Step6FinalResult: React.FC<Step6FinalResultProps> = ({
           나만의 6컷 만화 주문서가 완성되었어요!
         </h2>
         <p className="mt-2 text-base text-[#4A5364]">
-          아래 프롬프트를 복사한 뒤 ChatGPT에 붙여넣으면 내가 만든 6컷 만화를 이미지로 그려 볼 수 있어요.
+          {isExistingCharacter
+            ? '만화 프롬프트를 복사해서 ChatGPT 또는 Gemini에 붙여넣고, 캐릭터 그림을 함께 첨부해 보내세요.'
+            : '아래 프롬프트를 복사한 뒤 ChatGPT 또는 Gemini에 붙여넣으면 내가 만든 6컷 만화를 이미지로 그려 볼 수 있어요.'}
         </p>
       </div>
 
-      {/* ChatGPT 사용 안내 순서 */}
+      {/* ChatGPT / Gemini 사용 안내 순서 */}
       <div
         className="rounded-2xl border-2 p-5 sm:p-6 space-y-4"
         style={{ backgroundColor: bgColor, borderColor: `${accentColor}55` }}
       >
-        <h3 className="text-lg sm:text-xl font-bold text-[#1E2430]">
-          ChatGPT에서 만화 만드는 순서
-        </h3>
+        <div className="space-y-1">
+          <h3 className="text-lg sm:text-xl font-bold text-[#1E2430]">
+            ChatGPT · Gemini에서 만화 만드는 순서
+          </h3>
+          {isExistingCharacter && (
+            <p className="text-sm sm:text-base font-bold" style={{ color: accentColor }}>
+              만화 프롬프트를 복사해요 → ChatGPT 또는 Gemini에 붙여넣어요 → 캐릭터 그림을 첨부하고 함께 보내요
+            </p>
+          )}
+        </div>
+
         <ol className="space-y-2.5">
           {guideSteps.map((stepText, idx) => (
             <li
@@ -148,21 +169,19 @@ export const Step6FinalResult: React.FC<Step6FinalResultProps> = ({
         </ol>
 
         {isExistingCharacter && (
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 rounded-2xl border border-[#D9D4C8] bg-white p-4">
-            {state.character.uploadedImageDataUrl && (
-              <img
-                src={state.character.uploadedImageDataUrl}
-                alt="ChatGPT에 직접 첨부할 주인공 캐릭터 이미지 미리보기"
-                className="h-24 w-24 shrink-0 rounded-xl border border-[#D9D4C8] bg-[#FAF8F4] object-contain p-1"
-              />
-            )}
+          <div className="flex items-start gap-3.5 rounded-2xl border border-[#D9D4C8] bg-white p-4">
+            <div
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+              style={{ backgroundColor: bgColor, color: accentColor }}
+            >
+              <ImageIcon className="h-6 w-6" aria-hidden="true" />
+            </div>
             <div className="space-y-1">
-              <p className="flex items-center gap-2 text-base font-bold text-[#1E2430]">
-                <ImageIcon className="h-5 w-5 shrink-0" style={{ color: accentColor }} aria-hidden="true" />
-                <span>원본 캐릭터 이미지는 ChatGPT에 직접 올려 주세요</span>
+              <p className="text-base font-bold text-[#1E2430]">
+                기존 캐릭터 그림을 꼭 함께 첨부해서 보내세요
               </p>
               <p className="text-sm sm:text-base text-[#4A5364] leading-relaxed">
-                이 사이트는 학생의 사진이나 그림을 서버에 전송하지 않아요. ChatGPT 대화창에서 ‘+’ 버튼을 눌러 이 이미지를 직접 첨부한 뒤 프롬프트를 붙여넣어 주세요.
+                ChatGPT나 Gemini 입력 칸 옆의 첨부(‘+’ 또는 사진 추가) 버튼을 눌러 내가 만든 캐릭터 그림 파일을 올린 뒤, 복사한 프롬프트를 함께 전송하면 6컷 만화 주인공으로 나와요.
               </p>
             </div>
           </div>
@@ -195,10 +214,21 @@ export const Step6FinalResult: React.FC<Step6FinalResultProps> = ({
               href="https://chatgpt.com/"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border-2 bg-white px-5 py-2.5 text-base font-bold transition-colors hover:bg-[#FAF8F4]"
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border-2 bg-white px-4 py-2.5 text-base font-bold transition-colors hover:bg-[#FAF8F4]"
               style={{ borderColor: accentColor, color: accentColor }}
             >
               <span>ChatGPT 열기</span>
+              <ExternalLink className="h-5 w-5" aria-hidden="true" />
+            </a>
+
+            <a
+              href="https://gemini.google.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border-2 bg-white px-4 py-2.5 text-base font-bold transition-colors hover:bg-[#FAF8F4]"
+              style={{ borderColor: accentColor, color: accentColor }}
+            >
+              <span>Gemini 열기</span>
               <ExternalLink className="h-5 w-5" aria-hidden="true" />
             </a>
           </div>
@@ -209,7 +239,9 @@ export const Step6FinalResult: React.FC<Step6FinalResultProps> = ({
             role="status"
             className="rounded-xl border border-[#A9DCC3] bg-[#EAF7EF] px-4 py-3 text-sm sm:text-base font-bold text-[#226B51]"
           >
-            프롬프트를 복사했어요! 이제 ChatGPT를 열어 입력 칸에 붙여넣기(Ctrl+V) 해 주세요.
+            {isExistingCharacter
+              ? '프롬프트를 복사했어요! ChatGPT 또는 Gemini에 붙여넣고 내 캐릭터 그림도 함께 첨부해 보내세요.'
+              : '프롬프트를 복사했어요! 이제 ChatGPT 또는 Gemini를 열어 입력 칸에 붙여넣기(Ctrl+V) 해 주세요.'}
           </p>
         )}
 
@@ -274,19 +306,10 @@ export const Step6FinalResult: React.FC<Step6FinalResultProps> = ({
               <dt className="font-semibold text-[#525B6C]">주인공 캐릭터</dt>
               <dd className="font-bold text-[#1E2430] sm:text-right">
                 {isExistingCharacter ? (
-                  <span>
-                    {state.character.sourceType === 'self_lookalike'
-                      ? '나를 닮은 캐릭터'
-                      : '내가 만든 캐릭터'}{' '}
-                    ({heroName})
-                  </span>
+                  <span>기존 캐릭터로 만들기 (STEP 6 그림 첨부)</span>
                 ) : (
                   <span>
-                    {heroName} ·{' '}
-                    {state.character.species === '직접 입력하기'
-                      ? state.character.customSpecies
-                      : state.character.species}{' '}
-                    ({state.character.vibe})
+                    {heroName} · {genderLabel} · {ageLabel} · {glassesLabel} · {hairstyleLabel}
                   </span>
                 )}
               </dd>

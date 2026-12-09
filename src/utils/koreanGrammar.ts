@@ -31,6 +31,8 @@ export function attachParticle(
     case '은/는':
       return `${trimmed}${hasBatchim ? '은' : '는'}`;
     case '이/가':
+      if (trimmed === '나') return '내가';
+      if (trimmed === '저') return '제가';
       return `${trimmed}${hasBatchim ? '이' : '가'}`;
     case '을/를':
       return `${trimmed}${hasBatchim ? '을' : '를'}`;

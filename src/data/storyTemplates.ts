@@ -146,16 +146,10 @@ export function createEmptyPanels(topicId: string | null = null): StoryPanel[] {
 export function getCharacterDisplayName(state: PracticeState): string {
   const { character } = state;
   if (character.sourceType === 'new_character') {
-    if (!character.nameUndecided && character.name.trim()) {
+    if (character.name.trim()) {
       return character.name.trim();
     }
-    if (character.species === '직접 입력하기' && character.customSpecies.trim()) {
-      return character.customSpecies.trim();
-    }
-    if (character.species && character.species !== '직접 입력하기') {
-      return character.species;
-    }
-    return '주인공';
+    return '나';
   }
   if (character.name.trim()) {
     return character.name.trim();
