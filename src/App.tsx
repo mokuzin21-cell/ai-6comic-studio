@@ -7,6 +7,7 @@ import { Step4Storyboard, EditablePanelFields } from './components/Step4Storyboa
 import { Step5DesignSettings } from './components/Step5DesignSettings';
 import { Step6FinalResult } from './components/Step6FinalResult';
 import { StepHeader } from './components/StepHeader';
+import { sanitizeArtStyle } from './data/designOptions';
 import { getQuestionsForTopic } from './data/questions';
 import {
   createEmptyPanels,
@@ -121,6 +122,16 @@ export default function App() {
         };
       }
 
+      if (nextStep === 5 || nextStep === 6) {
+        const sanitizedArtStyle = sanitizeArtStyle(prev.design.artStyle);
+        if (sanitizedArtStyle !== prev.design.artStyle) {
+          nextState = {
+            ...nextState,
+            design: { ...prev.design, artStyle: sanitizedArtStyle },
+          };
+        }
+      }
+
       return nextState;
     });
 
@@ -200,23 +211,14 @@ export default function App() {
   };
 
   const handleCharacterChange = (nextChar: CharacterConfig) => {
-    setState((prev) => {
-      const wasExisting = prev.character.sourceType === 'existing_character';
-      const isNowExisting = nextChar.sourceType === 'existing_character';
-
-      let nextArtStyle = prev.design.artStyle;
-      if (!wasExisting && isNowExisting) {
-        nextArtStyle = 'keep_original';
-      } else if (wasExisting && !isNowExisting && nextArtStyle === 'keep_original') {
-        nextArtStyle = '3d_animation';
-      }
-
-      return {
-        ...prev,
-        character: nextChar,
-        design: { ...prev.design, artStyle: nextArtStyle },
-      };
-    });
+    setState((prev) => ({
+      ...prev,
+      character: nextChar,
+      design: {
+        ...prev.design,
+        artStyle: sanitizeArtStyle(prev.design.artStyle),
+      },
+    }));
   };
 
   const handleAnswersChange = (nextAnswers: Record<string, QuestionAnswer>) => {
@@ -328,7 +330,6 @@ export default function App() {
   };
 
   const mascotCopy = getMascotMessage();
-  const hasExistingCharacter = state.character.sourceType === 'existing_character';
 
   return (
     <div
@@ -440,8 +441,7 @@ export default function App() {
           <Step5DesignSettings
             design={state.design}
             storyTitle={state.storyTitle}
-            hasUploadedCharacter={hasExistingCharacter}
-            uploadedPreviewUrl={null}
+            selectedTopicId={state.selectedTopicId}
             accentColor={accentColor}
             bgColor={themeBgColor}
             onChange={(nextDesign) =>

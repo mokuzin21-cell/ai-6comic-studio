@@ -18,7 +18,6 @@ export type HairstyleOptionId =
 export type QuestionSelectionType = 'single' | 'multi' | 'confirm';
 
 export type ArtStyleId =
-  | 'keep_original'
   | '3d_animation'
   | 'webtoon'
   | 'japanese_anime'
@@ -196,7 +195,7 @@ export interface StoryPanel {
 }
 
 export interface ComicDesignConfig {
-  artStyle: ArtStyleId;
+  artStyle: ArtStyleId | '';
   layout: ComicLayoutId;
   textMode: ComicTextModeId;
   includeTitle: boolean;

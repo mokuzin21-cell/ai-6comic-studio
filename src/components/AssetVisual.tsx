@@ -37,6 +37,10 @@ import {
   hasClayJobIllustration,
 } from './ClayJobIllustrations';
 import {
+  DreamJob3DIllustrationSvg,
+  hasDreamJob3DIllustration,
+} from './DreamJob3DIllustrations';
+import {
   StepSceneIllustrationSvg,
   hasSceneIllustrationSvg,
 } from './StepSceneIllustrations';
@@ -111,6 +115,14 @@ export const AssetVisual: React.FC<AssetVisualProps> = ({
           onError={() => setImgFailed(true)}
           className="h-full w-full object-cover"
         />
+      </div>
+    );
+  }
+
+  if (hasDreamJob3DIllustration(imageKey)) {
+    return (
+      <div className={className}>
+        <DreamJob3DIllustrationSvg imageKey={imageKey} altText={resolvedAlt} />
       </div>
     );
   }

@@ -4,9 +4,9 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({command, isPreview}) => {
   return {
-    base: '/ai-6comic-studio/',
+    base: command === 'build' || isPreview ? '/ai-6comic-studio/' : '/',
     plugins: [
       react(),
       tailwindcss(),

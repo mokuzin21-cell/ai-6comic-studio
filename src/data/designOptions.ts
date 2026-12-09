@@ -46,12 +46,13 @@ export const ART_STYLE_OPTIONS: ArtStyleOption[] = [
   },
 ];
 
-export const KEEP_ORIGINAL_STYLE_OPTION: ArtStyleOption = {
-  id: 'keep_original',
-  label: '원본 캐릭터 그림 스타일 유지하기',
-  shortDesc: '함께 첨부할 내 캐릭터 그림의 고유한 선과 채색 스타일을 그대로 유지해요',
-  promptDesc: '사용자가 함께 첨부하는 원본 캐릭터 이미지의 그림체, 선 굵기, 채색 질감과 분위기를 전 컷에 일관되게 유지하는 스타일',
-};
+export function isValidArtStyleId(value: string | null | undefined): value is ArtStyleId {
+  return ART_STYLE_OPTIONS.some((opt) => opt.id === value);
+}
+
+export function sanitizeArtStyle(value: string | null | undefined): ArtStyleId | '' {
+  return isValidArtStyleId(value) ? value : '';
+}
 
 export interface LayoutOption {
   id: ComicLayoutId;

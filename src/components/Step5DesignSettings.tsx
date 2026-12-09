@@ -1,10 +1,10 @@
-import React from 'react';
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { AlertCircle, ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import {
   ART_STYLE_OPTIONS,
   COMIC_LAYOUT_OPTIONS,
   COMIC_TEXT_MODE_OPTIONS,
-  KEEP_ORIGINAL_STYLE_OPTION,
+  isValidArtStyleId,
 } from '../data/designOptions';
 import { ComicDesignConfig } from '../types/comic';
 import {
@@ -16,8 +16,7 @@ import {
 interface Step5DesignSettingsProps {
   design: ComicDesignConfig;
   storyTitle: string;
-  hasUploadedCharacter: boolean;
-  uploadedPreviewUrl: string | null;
+  selectedTopicId: string | null;
   accentColor: string;
   bgColor: string;
   onChange: (next: ComicDesignConfig) => void;
@@ -28,17 +27,22 @@ interface Step5DesignSettingsProps {
 export const Step5DesignSettings: React.FC<Step5DesignSettingsProps> = ({
   design,
   storyTitle,
-  hasUploadedCharacter,
-  uploadedPreviewUrl,
+  selectedTopicId,
   accentColor,
   bgColor,
   onChange,
   onPrev,
   onNext,
 }) => {
-  const styleOptions = hasUploadedCharacter
-    ? [KEEP_ORIGINAL_STYLE_OPTION, ...ART_STYLE_OPTIONS]
-    : ART_STYLE_OPTIONS;
+  const hasValidArtStyle = isValidArtStyleId(design.artStyle);
+
+  useEffect(() => {
+    if (design.artStyle && !hasValidArtStyle) {
+      onChange({ ...design, artStyle: '' });
+    }
+  }, [design, hasValidArtStyle, onChange]);
+
+  const styleOptions = ART_STYLE_OPTIONS;
 
   return (
     <section aria-labelledby="step5-heading" className="space-y-6">
@@ -92,7 +96,7 @@ export const Step5DesignSettings: React.FC<Step5DesignSettingsProps> = ({
 
                 <ArtStyleComparisonVisual
                   styleId={style.id}
-                  uploadedPreviewUrl={uploadedPreviewUrl}
+                  selectedTopicId={selectedTopicId}
                 />
 
                 <h4 className="mt-3.5 text-lg font-bold text-[#1E2430]">{style.label}</h4>
@@ -306,6 +310,17 @@ export const Step5DesignSettings: React.FC<Step5DesignSettingsProps> = ({
         </div>
       </div>
 
+      {/* 그림 스타일 미선택 안내 */}
+      {!hasValidArtStyle && (
+        <div
+          role="status"
+          className="flex items-center gap-2.5 rounded-xl border border-[#E6D5B8] bg-[#FFF8EB] px-4 py-3 text-sm sm:text-base font-medium text-[#7A5114]"
+        >
+          <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span>Q1. 6가지 그림 스타일 중 하나를 골라 주세요.</span>
+        </div>
+      )}
+
       {/* 이전 / 다음 버튼 */}
       <div className="flex items-center justify-between gap-4 pt-2">
         <button
@@ -319,8 +334,9 @@ export const Step5DesignSettings: React.FC<Step5DesignSettingsProps> = ({
 
         <button
           type="button"
+          disabled={!hasValidArtStyle}
           onClick={onNext}
-          className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl px-7 py-3 text-base font-bold text-white shadow-sm hover:opacity-95"
+          className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl px-7 py-3 text-base font-bold text-white shadow-sm transition-opacity hover:opacity-95 disabled:opacity-40 disabled:cursor-not-allowed"
           style={{ backgroundColor: accentColor }}
         >
           <span>최종 프롬프트 만들기</span>

@@ -1,7 +1,6 @@
 import {
   ART_STYLE_OPTIONS,
   COMIC_LAYOUT_OPTIONS,
-  KEEP_ORIGINAL_STYLE_OPTION,
 } from '../data/designOptions';
 import { getCharacterDisplayName } from '../data/storyTemplates';
 import { getMainThemeById, getSubThemeById, getTopicById } from '../data/themes';
@@ -157,9 +156,8 @@ export function buildFinalComicPrompt(state: PracticeState): string {
 
   const isExistingCharacter = state.character.sourceType === 'existing_character';
 
-  const allArtStyles = [...ART_STYLE_OPTIONS, KEEP_ORIGINAL_STYLE_OPTION];
   const selectedArtStyle =
-    allArtStyles.find((s) => s.id === state.design.artStyle) ?? ART_STYLE_OPTIONS[0];
+    ART_STYLE_OPTIONS.find((s) => s.id === state.design.artStyle) ?? ART_STYLE_OPTIONS[0];
   const selectedLayout =
     COMIC_LAYOUT_OPTIONS.find((l) => l.id === state.design.layout) ?? COMIC_LAYOUT_OPTIONS[0];
 
@@ -208,16 +206,13 @@ export function buildFinalComicPrompt(state: PracticeState): string {
   lines.push('[주인공 캐릭터]');
   if (isExistingCharacter) {
     lines.push(
-      '- 캐릭터 방식: 기존 캐릭터로 만들기 (사용자가 프롬프트와 함께 첨부한 기존 캐릭터 그림을 주인공으로 사용)'
+      `- 캐릭터 방식: 기존 캐릭터로 만들기 (첨부한 캐릭터의 특징을 살려 ${selectedArtStyle.label}풍으로 다시 그리기)`
     );
     lines.push(
-      '- 참조 이미지 활용(필수): 함께 첨부한 캐릭터 그림의 주인공을 1컷부터 6컷까지 동일한 주인공으로 등장시켜 주세요.'
+      `- 참고 이미지 활용 지침(필수): 함께 첨부한 그림을 주인공의 참고 이미지로 사용해 주세요. 얼굴의 주요 특징, 머리 모양, 안경이나 액세서리, 대표색처럼 캐릭터를 알아볼 수 있는 특징을 살려 주세요. 주인공은 ${selectedArtStyle.label} 그림체로 다시 그리고, 다른 등장인물과 배경도 같은 그림체로 표현해 주세요. 1컷부터 6컷까지 같은 주인공으로 알아볼 수 있도록 주요 특징을 일관되게 유지해 주세요.`
     );
     lines.push(
-      '- 캐릭터 일관성 유지(필수): 첨부한 그림의 얼굴 생김새, 눈·코·입 특징, 머리 모양, 체형, 의상 분위기, 대표 색상 등 고유한 시각적 특징을 1컷부터 6컷까지 변형 없이 일관되게 유지해 주세요.'
-    );
-    lines.push(
-      '- 장면별 행동·의상 조화: 캐릭터의 정체성과 얼굴 특징은 그대로 지키면서, 각 장면의 활동과 장소에 맞는 자연스러운 포즈·표정·소품(필요한 복장 변화 포함)으로 그려 주세요.'
+      `- 장면별 행동·의상 조화: 캐릭터의 알아볼 수 있는 주요 특징은 그대로 살리면서, 각 장면의 활동과 장소에 어울리는 자연스러운 포즈·표정·소품(필요한 복장 변화 포함)을 ${selectedArtStyle.label} 스타일로 그려 주세요.`
     );
   } else {
     const hasCustomName = Boolean(state.character.name.trim());
@@ -255,6 +250,11 @@ export function buildFinalComicPrompt(state: PracticeState): string {
   // 5. 그림 스타일
   lines.push('[그림 스타일]');
   lines.push(`- 선택 스타일: ${selectedArtStyle.label}`);
+  if (isExistingCharacter) {
+    lines.push(
+      `- 적용 방식: 첨부한 캐릭터의 특징을 살려 ${selectedArtStyle.label}풍으로 다시 그리기`
+    );
+  }
   lines.push(`- 스타일 설명: ${selectedArtStyle.promptDesc}`);
   lines.push(
     '- 표현 지침: 특정 작가나 특정 제작사의 화풍을 모방하지 말고, 선택한 그림 스타일 안에서도 주인공의 고유한 특징과 일관성을 그대로 지켜 주세요.'

@@ -1,26 +1,125 @@
-import React from 'react';
-import { HairstyleOptionId } from '../types/comic';
+import React, { useState } from 'react';
+import { getImageAsset } from '../data/assets';
+import { CharacterSourceType, HairstyleOptionId } from '../types/comic';
+
+const CHARACTER_SOURCE_SHEET_POSITIONS: Record<
+  CharacterSourceType,
+  { position: string; fallbackKey: string }
+> = {
+  existing_character: {
+    position: '0.5% 50%',
+    fallbackKey: 'char_existing',
+  },
+  new_character: {
+    position: '99.5% 50%',
+    fallbackKey: 'char_new',
+  },
+};
 
 /**
- * Q5 머리 모양 비교 일러스트 (밝고 깔끔한 2D 웹툰풍):
- * 다섯 가지 헤어스타일은 완전히 동일한 학생 얼굴, 표정, 옷, 조명, 배경과 구도(머리 위~가슴 윗부분, 끝이 잘리지 않음)를 유지하고,
- * 'AI에게 맡기기'는 같은 학생에게 서로 다른 머리 모양을 적용한 작은 예시 3개와 반짝임을 함께 보여 줍니다.
+ * STEP 2 주인공 선택 메인 카드 2장 (4개 대주제 공통):
+ * - 2열 × 1행 원본 시트(character-source-sheet.png, 2048×768)에서 왼쪽(기존 캐릭터)·오른쪽(새 캐릭터) 한 칸만 표시합니다.
+ * - 중앙 1~2px 경계 안티앨리어싱 비침을 피하기 위해 202% × 101%(정확한 8:3 시트 비율 유지)로 미세 크롭합니다.
+ */
+export const CharacterSourcePreview: React.FC<{
+  sourceType: CharacterSourceType;
+  altText: string;
+}> = ({ sourceType, altText }) => {
+  const [imageFailed, setImageFailed] = useState(false);
+  const sourceSheet = getImageAsset('character_source_sheet');
+  const cell = CHARACTER_SOURCE_SHEET_POSITIONS[sourceType];
+
+  if (sourceSheet.src && cell && !imageFailed) {
+    return (
+      <div
+        className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#E5E1D8] bg-[#F5EDE2]"
+        role="img"
+        aria-label={altText}
+        style={{
+          backgroundImage: `url("${sourceSheet.src}")`,
+          backgroundSize: '202% 101%',
+          backgroundPosition: cell.position,
+          backgroundRepeat: 'no-repeat',
+        }}
+      >
+        <img
+          src={sourceSheet.src}
+          alt=""
+          aria-hidden="true"
+          className="hidden"
+          onError={() => setImageFailed(true)}
+        />
+      </div>
+    );
+  }
+
+  return <StepSceneIllustrationSvg imageKey={cell.fallbackKey} altText={altText} />;
+};
+
+const HAIRSTYLE_SHEET_POSITIONS: Record<
+  HairstyleOptionId,
+  { position: string; label: string }
+> = {
+  buzz_short: { position: '0% 0%', label: '스포츠형 짧은 머리 예시' },
+  short_bangs: { position: '50% 0%', label: '짧은 머리 예시' },
+  bob: { position: '100% 0%', label: '단발머리 예시' },
+  long: { position: '0% 100%', label: '긴 머리 예시' },
+  tied: { position: '50% 100%', label: '묶은 머리 예시' },
+  ai_choice: { position: '100% 100%', label: 'AI에게 맡기기 머리 모양 예시' },
+};
+
+/**
+ * Q5 머리 모양 비교 카드 시각 요소:
+ * - 모든 대주제에서 공통 원본 시트(hair-style-sheet.png, 3열 × 2행)를 사용하며 선택지 ID 기준으로 한 칸만 표시합니다.
+ * - 이미지 로드 실패 시에는 내장 SVG 일러스트로 안전하게 fallback 됩니다.
  */
 export const HairstylePreviewSvg: React.FC<{
   hairstyleId: HairstyleOptionId;
   accentColor: string;
-}> = ({ hairstyleId, accentColor }) => {
-  const hairColor = '#252126';
-  const hairHighlight = '#4F4750';
-  const skinColor = '#FFE1CB';
-  const skinShadow = '#F2C5A8';
-  const shirtColor = '#E7F1EC';
-  const vestColor = '#66A88D';
-  const strokeColor = '#1E2430';
+  visualStyle?: 'webtoon' | '3d_dreams';
+}> = ({ hairstyleId, accentColor, visualStyle = 'webtoon' }) => {
+  const [imageFailed, setImageFailed] = useState(false);
+  const hairSheet = getImageAsset('hair_style_sheet');
+  const sheetCell = HAIRSTYLE_SHEET_POSITIONS[hairstyleId];
+
+  if (hairSheet.src && sheetCell && !imageFailed) {
+    return (
+      <div
+        className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#E5E1D8] bg-[#FDF4E6]"
+        role="img"
+        aria-label={sheetCell.label}
+        style={{
+          backgroundImage: `url("${hairSheet.src}")`,
+          backgroundSize: '300% 200%',
+          backgroundPosition: sheetCell.position,
+          backgroundRepeat: 'no-repeat',
+        }}
+      >
+        <img
+          src={hairSheet.src}
+          alt=""
+          aria-hidden="true"
+          className="hidden"
+          onError={() => setImageFailed(true)}
+        />
+      </div>
+    );
+  }
+
+  const is3DDreams = visualStyle === '3d_dreams';
+  const hairColor = is3DDreams ? '#3D2E2A' : '#252126';
+  const hairHighlight = is3DDreams ? '#735C56' : '#4F4750';
+  const skinColor = is3DDreams ? '#FFD9BE' : '#FFE1CB';
+  const skinShadow = is3DDreams ? '#EEB999' : '#F2C5A8';
+  const shirtColor = '#FFFFFF';
+  const vestColor = is3DDreams ? '#9B7EE0' : '#66A88D';
+  const strokeColor = is3DDreams ? '#7D63B8' : '#1E2430';
+  const sw = is3DDreams ? '0.6' : '2';
+  const uid = `hair-${visualStyle}-${hairstyleId}`;
 
   if (hairstyleId === 'ai_choice') {
     const miniCard = (cx: number, cy: number, variant: 'short' | 'bob' | 'tied') => (
-      <g>
+      <g filter={is3DDreams ? `url(#${uid}-shadow)` : undefined}>
         <rect
           x={cx - 26}
           y={cy - 24}
@@ -28,15 +127,15 @@ export const HairstylePreviewSvg: React.FC<{
           height="48"
           rx="10"
           fill="#FFFFFF"
-          stroke={accentColor}
-          strokeWidth="2"
+          stroke={is3DDreams ? '#C6B3EE' : accentColor}
+          strokeWidth={is3DDreams ? '1.6' : '2'}
         />
         {variant === 'bob' && (
           <path
             d={`M${cx - 12} ${cy - 6} C${cx - 14} ${cy + 5} ${cx - 13} ${cy + 12} ${cx - 10} ${cy + 15} L${cx + 10} ${cy + 15} C${cx + 13} ${cy + 12} ${cx + 14} ${cy + 5} ${cx + 12} ${cy - 6} Z`}
             fill={hairColor}
             stroke={strokeColor}
-            strokeWidth="1.4"
+            strokeWidth={is3DDreams ? '0.5' : '1.4'}
           />
         )}
         {variant === 'tied' && (
@@ -45,18 +144,18 @@ export const HairstylePreviewSvg: React.FC<{
               d={`M${cx + 10} ${cy - 8} C${cx + 19} ${cy - 9} ${cx + 21} ${cy + 2} ${cx + 15} ${cy + 10} Z`}
               fill={hairColor}
               stroke={strokeColor}
-              strokeWidth="1.3"
+              strokeWidth={is3DDreams ? '0.5' : '1.3'}
             />
-            <circle cx={cx + 11} cy={cy - 7} r="2.4" fill={accentColor} />
+            <circle cx={cx + 11} cy={cy - 7} r="2.6" fill={is3DDreams ? '#8263BD' : accentColor} />
           </g>
         )}
-        <circle cx={cx} cy={cy - 1} r="11" fill={skinColor} stroke={strokeColor} strokeWidth="1.4" />
+        <circle cx={cx} cy={cy - 1} r="11" fill={skinColor} stroke={strokeColor} strokeWidth={is3DDreams ? '0.5' : '1.4'} />
         {variant === 'short' && (
           <path
             d={`M${cx - 11} ${cy - 2} C${cx - 11} ${cy - 15} ${cx + 11} ${cy - 15} ${cx + 11} ${cy - 2} L${cx + 6} ${cy - 6} L${cx} ${cy - 3} L${cx - 6} ${cy - 6} Z`}
             fill={hairColor}
             stroke={strokeColor}
-            strokeWidth="1.3"
+            strokeWidth={is3DDreams ? '0.5' : '1.3'}
           />
         )}
         {variant === 'bob' && (
@@ -64,7 +163,7 @@ export const HairstylePreviewSvg: React.FC<{
             d={`M${cx - 12} ${cy - 1} C${cx - 12} ${cy - 15} ${cx + 12} ${cy - 15} ${cx + 12} ${cy - 1} L${cx + 5} ${cy - 6} L${cx - 5} ${cy - 6} Z`}
             fill={hairColor}
             stroke={strokeColor}
-            strokeWidth="1.3"
+            strokeWidth={is3DDreams ? '0.5' : '1.3'}
           />
         )}
         {variant === 'tied' && (
@@ -72,30 +171,56 @@ export const HairstylePreviewSvg: React.FC<{
             d={`M${cx - 11} ${cy - 2} C${cx - 11} ${cy - 14} ${cx + 11} ${cy - 14} ${cx + 11} ${cy - 2} C${cx + 7} ${cy - 9} ${cx - 7} ${cy - 9} ${cx - 11} ${cy - 2} Z`}
             fill={hairColor}
             stroke={strokeColor}
-            strokeWidth="1.3"
+            strokeWidth={is3DDreams ? '0.5' : '1.3'}
           />
         )}
-        <circle cx={cx - 4} cy={cy} r="1.4" fill={strokeColor} />
-        <circle cx={cx + 4} cy={cy} r="1.4" fill={strokeColor} />
-        <path d={`M${cx - 2.5} ${cy + 5} Q${cx} ${cy + 7.5} ${cx + 2.5} ${cy + 5}`} fill="none" stroke={strokeColor} strokeWidth="1.2" strokeLinecap="round" />
+        <circle cx={cx - 4} cy={cy} r="1.4" fill="#1E2430" />
+        <circle cx={cx + 4} cy={cy} r="1.4" fill="#1E2430" />
+        <path d={`M${cx - 2.5} ${cy + 5} Q${cx} ${cy + 7.5} ${cx + 2.5} ${cy + 5}`} fill="none" stroke="#6A3B32" strokeWidth="1.2" strokeLinecap="round" />
       </g>
     );
 
     return (
       <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#E5E1D8] bg-[#FAF8F4]">
         <svg viewBox="0 0 240 180" className="h-full w-full" role="img" aria-hidden="true">
-          <rect width="240" height="180" fill="#F8F9FC" />
+          <defs>
+            <linearGradient id={`${uid}-bg`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ECE3FA" />
+              <stop offset="100%" stopColor="#FAF3EB" />
+            </linearGradient>
+            <radialGradient id={`${uid}-3d`} cx="32%" cy="26%" r="74%">
+              <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.45" />
+              <stop offset="70%" stopColor="#FFFFFF" stopOpacity="0" />
+              <stop offset="100%" stopColor="#261E3B" stopOpacity="0.18" />
+            </radialGradient>
+            <filter id={`${uid}-shadow`} x="-15%" y="-15%" width="130%" height="130%">
+              <feDropShadow dx="1" dy="3" stdDeviation="2" floodColor="#342654" floodOpacity="0.18" />
+            </filter>
+          </defs>
+          <rect width="240" height="180" fill={is3DDreams ? `url(#${uid}-bg)` : '#F8F9FC'} />
           {/* 중앙 같은 학생 상반신 (단정한 기본 실루엣) */}
-          <path d="M58 172 C62 142 78 130 100 130 C122 130 138 142 142 172 Z" fill={vestColor} stroke={strokeColor} strokeWidth="2" strokeLinejoin="round" />
-          <path d="M84 130 L100 146 L116 130 Z" fill={shirtColor} stroke={strokeColor} strokeWidth="1.8" strokeLinejoin="round" />
-          <rect x="92" y="114" width="16" height="18" rx="6" fill={skinShadow} />
-          <circle cx="72" cy="92" r="6.5" fill={skinColor} stroke={strokeColor} strokeWidth="1.8" />
-          <circle cx="128" cy="92" r="6.5" fill={skinColor} stroke={strokeColor} strokeWidth="1.8" />
-          <ellipse cx="100" cy="89" rx="26" ry="29" fill={skinColor} stroke={strokeColor} strokeWidth="2" />
-          <path d="M74 86 C73 56 127 56 126 86 C118 72 82 72 74 86 Z" fill={hairColor} stroke={strokeColor} strokeWidth="1.8" />
-          <circle cx="89" cy="89" r="2.7" fill={strokeColor} />
-          <circle cx="111" cy="89" r="2.7" fill={strokeColor} />
-          <path d="M94 101 Q100 106 106 101" fill="none" stroke={strokeColor} strokeWidth="2" strokeLinecap="round" />
+          <g filter={is3DDreams ? `url(#${uid}-shadow)` : undefined}>
+            <path d="M58 172 C62 142 78 130 100 130 C122 130 138 142 142 172 Z" fill={vestColor} stroke={strokeColor} strokeWidth={sw} strokeLinejoin="round" />
+            {is3DDreams && <path d="M58 172 C62 142 78 130 100 130 C122 130 138 142 142 172 Z" fill={`url(#${uid}-3d)`} />}
+            <path d="M84 130 L100 146 L116 130 Z" fill={shirtColor} stroke={strokeColor} strokeWidth={sw} strokeLinejoin="round" />
+            <rect x="92" y="114" width="16" height="18" rx="6" fill={skinShadow} />
+            <circle cx="72" cy="92" r="6.5" fill={skinColor} stroke={strokeColor} strokeWidth={sw} />
+            <circle cx="128" cy="92" r="6.5" fill={skinColor} stroke={strokeColor} strokeWidth={sw} />
+            <ellipse cx="100" cy="89" rx="26" ry="29" fill={skinColor} stroke={strokeColor} strokeWidth={sw} />
+            {is3DDreams && <ellipse cx="100" cy="89" rx="26" ry="29" fill={`url(#${uid}-3d)`} />}
+            <path d="M74 86 C73 56 127 56 126 86 C118 72 82 72 74 86 Z" fill={hairColor} stroke={strokeColor} strokeWidth={sw} />
+            <circle cx="89" cy="89" r="2.8" fill="#1E2430" />
+            <circle cx="111" cy="89" r="2.8" fill="#1E2430" />
+            {is3DDreams && (
+              <>
+                <circle cx="88" cy="88" r="1" fill="#FFFFFF" />
+                <circle cx="110" cy="88" r="1" fill="#FFFFFF" />
+                <ellipse cx="83" cy="95" rx="4" ry="2" fill="#F59B95" opacity="0.55" />
+                <ellipse cx="117" cy="95" rx="4" ry="2" fill="#F59B95" opacity="0.55" />
+              </>
+            )}
+            <path d="M94 101 Q100 106 106 101" fill="none" stroke="#6A3B32" strokeWidth="2" strokeLinecap="round" />
+          </g>
 
           {/* 오른쪽: 같은 학생의 다른 머리 모양 작은 예시 3개 */}
           {miniCard(176, 44, 'short')}
@@ -103,8 +228,8 @@ export const HairstylePreviewSvg: React.FC<{
           {miniCard(168, 144, 'tied')}
 
           {/* 작은 반짝임 효과 */}
-          <path d="M40 42 L43 50 L51 53 L43 56 L40 64 L37 56 L29 53 L37 50 Z" fill={accentColor} />
-          <path d="M138 30 L140 36 L146 38 L140 40 L138 46 L136 40 L130 38 L136 36 Z" fill={accentColor} />
+          <path d="M40 42 L43 50 L51 53 L43 56 L40 64 L37 56 L29 53 L37 50 Z" fill={is3DDreams ? '#8263BD' : accentColor} />
+          <path d="M138 30 L140 36 L146 38 L140 40 L138 46 L136 40 L130 38 L136 36 Z" fill={is3DDreams ? '#FFD166' : accentColor} />
           <path d="M48 112 L50 116 L54 118 L50 120 L48 124 L46 120 L42 118 L46 116 Z" fill={accentColor} opacity="0.75" />
         </svg>
       </div>
@@ -119,201 +244,266 @@ export const HairstylePreviewSvg: React.FC<{
         role="img"
         aria-hidden="true"
       >
-        <rect width="240" height="180" fill="#F8F9FC" />
+        <defs>
+          <linearGradient id={`${uid}-bg`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#ECE3FA" />
+            <stop offset="100%" stopColor="#FAF3EB" />
+          </linearGradient>
+          <radialGradient id={`${uid}-3d`} cx="32%" cy="26%" r="74%">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.48" />
+            <stop offset="70%" stopColor="#FFFFFF" stopOpacity="0" />
+            <stop offset="100%" stopColor="#261E3B" stopOpacity="0.2" />
+          </radialGradient>
+          <filter id={`${uid}-shadow`} x="-15%" y="-15%" width="130%" height="130%">
+            <feDropShadow dx="1" dy="3" stdDeviation="2.2" floodColor="#342654" floodOpacity="0.2" />
+          </filter>
+        </defs>
+
+        <rect width="240" height="180" fill={is3DDreams ? `url(#${uid}-bg)` : '#F8F9FC'} />
 
         {/* 배경 부드러운 원형 스튜디오 백드롭 (충분한 여백) */}
-        <circle cx="120" cy="92" r="72" fill="#FFFFFF" stroke="#E5E1D8" strokeWidth="1.5" />
-
-        {/* 뒤쪽 머리 실루엣 (단발 / 긴 머리 / 묶은 머리) */}
-        {hairstyleId === 'bob' && (
-          <path
-            d="M84 68 C75 88 76 112 85 120 C93 123 102 120 104 115 L136 115 C138 120 147 123 155 120 C164 112 165 88 156 68 Z"
-            fill={hairColor}
-            stroke={strokeColor}
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-        )}
-
-        {hairstyleId === 'long' && (
-          <path
-            d="M82 68 C72 90 71 132 78 158 C88 162 99 160 103 154 L137 154 C141 160 152 162 162 158 C169 132 168 90 158 68 Z"
-            fill={hairColor}
-            stroke={strokeColor}
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-        )}
-
-        {hairstyleId === 'tied' && (
-          <g>
-            {/* 얼굴 옆으로 살짝 보이는 묶은 머리끈과 묶인 머리카락 */}
-            <path
-              d="M150 66 C169 68 175 88 168 112 C164 122 156 125 152 117 C155 103 155 86 147 75 Z"
-              fill={hairColor}
-              stroke={strokeColor}
-              strokeWidth="2"
-              strokeLinejoin="round"
-            />
-            <ellipse
-              cx="152"
-              cy="71"
-              rx="6"
-              ry="7"
-              fill={accentColor}
-              stroke={strokeColor}
-              strokeWidth="1.8"
-            />
-          </g>
-        )}
-
-        {/* 상반신 어깨 & 옷 (머리 위~가슴 윗부분, 모든 옵션 100% 동일 좌표/색상) */}
-        <path
-          d="M72 168 C77 137 95 126 120 126 C145 126 163 137 168 168 Z"
-          fill={vestColor}
-          stroke={strokeColor}
-          strokeWidth="2"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M99 126 L120 145 L141 126 Z"
-          fill={shirtColor}
-          stroke={strokeColor}
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
-
-        {/* 목 */}
-        <rect x="111" y="109" width="18" height="20" rx="7" fill={skinShadow} />
-
-        {/* 양쪽 귀 (짧은 머리·스포츠형·묶은 머리 등에서 또렷이 보임) */}
-        <circle cx="89" cy="83" r="7" fill={skinColor} stroke={strokeColor} strokeWidth="1.8" />
-        <circle cx="151" cy="83" r="7" fill={skinColor} stroke={strokeColor} strokeWidth="1.8" />
-
-        {/* 얼굴 (5가지 모두 100% 동일 크기·위치) */}
-        <ellipse
+        <circle
           cx="120"
-          cy="80"
-          rx="30"
-          ry="32"
-          fill={skinColor}
-          stroke={strokeColor}
-          strokeWidth="2"
+          cy="92"
+          r="72"
+          fill={is3DDreams ? '#FFFFFF' : '#FFFFFF'}
+          opacity={is3DDreams ? 0.68 : 1}
+          stroke={is3DDreams ? '#DFD4F3' : '#E5E1D8'}
+          strokeWidth="1.5"
         />
 
-        {/* 5가지 헤어스타일별 앞/윗머리 라인 */}
-        {hairstyleId === 'buzz_short' && (
-          <g>
-            {/* 두피 가까이 아주 짧고 이마가 드러남 */}
+        <g filter={is3DDreams ? `url(#${uid}-shadow)` : undefined}>
+          {/* 뒤쪽 머리 실루엣 (단발 / 긴 머리 / 묶은 머리) */}
+          {hairstyleId === 'bob' && (
             <path
-              d="M90 73 C90 48 104 42 120 42 C136 42 150 48 150 73 C145 59 134 54 120 54 C106 54 95 59 90 73 Z"
+              d="M84 68 C75 88 76 112 85 120 C93 123 102 120 104 115 L136 115 C138 120 147 123 155 120 C164 112 165 88 156 68 Z"
               fill={hairColor}
               stroke={strokeColor}
-              strokeWidth="1.8"
+              strokeWidth={sw}
               strokeLinejoin="round"
             />
-            <line x1="107" y1="47" x2="108" y2="51" stroke={hairHighlight} strokeWidth="1.5" strokeLinecap="round" />
-            <line x1="120" y1="45" x2="120" y2="50" stroke={hairHighlight} strokeWidth="1.5" strokeLinecap="round" />
-            <line x1="133" y1="47" x2="132" y2="51" stroke={hairHighlight} strokeWidth="1.5" strokeLinecap="round" />
-          </g>
-        )}
+          )}
 
-        {hairstyleId === 'short_bangs' && (
-          <g>
-            {/* 귀가 보이고 앞머리와 윗머리에 볼륨 */}
+          {hairstyleId === 'long' && (
             <path
-              d="M88 73 C84 42 100 32 120 32 C140 32 156 42 152 73 C148 63 142 60 137 62 L131 69 L123 60 L115 70 L108 61 L99 68 C94 64 91 66 88 73 Z"
+              d="M82 68 C72 90 71 132 78 158 C88 162 99 160 103 154 L137 154 C141 160 152 162 162 158 C169 132 168 90 158 68 Z"
               fill={hairColor}
               stroke={strokeColor}
-              strokeWidth="2"
+              strokeWidth={sw}
               strokeLinejoin="round"
             />
-            <path
-              d="M101 41 Q120 36 139 42"
-              fill="none"
-              stroke={hairHighlight}
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </g>
-        )}
+          )}
 
-        {hairstyleId === 'bob' && (
-          <g>
-            {/* 턱 근처까지 내려오고 어깨가 보임 */}
-            <path
-              d="M85 80 C83 45 99 35 120 35 C141 35 157 45 155 80 L154 114 C148 116 144 112 144 104 L144 68 L133 65 L123 69 L112 65 L96 68 L96 104 C96 112 92 116 86 114 Z"
-              fill={hairColor}
-              stroke={strokeColor}
-              strokeWidth="2"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M102 44 Q120 39 138 44"
-              fill="none"
-              stroke={hairHighlight}
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </g>
-        )}
+          {hairstyleId === 'tied' && (
+            <g>
+              {/* 얼굴 옆으로 살짝 보이는 묶은 머리끈과 묶인 머리카락 */}
+              <path
+                d="M150 66 C169 68 175 88 168 112 C164 122 156 125 152 117 C155 103 155 86 147 75 Z"
+                fill={hairColor}
+                stroke={strokeColor}
+                strokeWidth={sw}
+                strokeLinejoin="round"
+              />
+              <ellipse
+                cx="152"
+                cy="71"
+                rx="6"
+                ry="7"
+                fill={is3DDreams ? '#8263BD' : accentColor}
+                stroke={strokeColor}
+                strokeWidth={sw}
+              />
+            </g>
+          )}
 
-        {hairstyleId === 'long' && (
-          <g>
-            {/* 풀어 내린 머리카락이 어깨 아래까지 내려오며 끝이 잘리지 않음 */}
+          {/* 상반신 어깨 & 옷 (머리 위~가슴 윗부분, 모든 옵션 100% 동일 좌표) */}
+          <path
+            d="M72 168 C77 137 95 126 120 126 C145 126 163 137 168 168 Z"
+            fill={vestColor}
+            stroke={strokeColor}
+            strokeWidth={sw}
+            strokeLinejoin="round"
+          />
+          {is3DDreams && (
             <path
-              d="M84 82 C83 45 99 35 120 35 C141 35 157 45 156 82 L162 152 C156 156 148 154 146 144 L146 68 C135 58 126 55 120 58 C114 55 105 58 94 68 L94 144 C92 154 84 156 78 152 Z"
-              fill={hairColor}
-              stroke={strokeColor}
-              strokeWidth="2"
-              strokeLinejoin="round"
+              d="M72 168 C77 137 95 126 120 126 C145 126 163 137 168 168 Z"
+              fill={`url(#${uid}-3d)`}
             />
-            <path
-              d="M103 44 Q113 40 120 43 Q127 40 137 44"
-              fill="none"
-              stroke={hairHighlight}
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </g>
-        )}
+          )}
+          <path
+            d="M99 126 L120 145 L141 126 Z"
+            fill={shirtColor}
+            stroke={strokeColor}
+            strokeWidth={sw}
+            strokeLinejoin="round"
+          />
+          {is3DDreams && (
+            <>
+              <line x1="112" y1="140" x2="112" y2="156" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" opacity="0.85" />
+              <line x1="128" y1="140" x2="128" y2="156" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" opacity="0.85" />
+            </>
+          )}
 
-        {hairstyleId === 'tied' && (
-          <g>
-            {/* 깔끔하게 넘긴 앞머리 + 귀가 드러남 */}
-            <path
-              d="M89 74 C89 45 103 37 120 37 C137 37 151 45 151 74 C144 59 133 54 120 54 C107 54 96 59 89 74 Z"
-              fill={hairColor}
-              stroke={strokeColor}
-              strokeWidth="2"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M103 45 Q120 41 137 46"
-              fill="none"
-              stroke={hairHighlight}
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-          </g>
-        )}
+          {/* 목 */}
+          <rect x="111" y="109" width="18" height="20" rx="7" fill={skinShadow} />
 
-        {/* 눈썹, 눈, 볼터치, 미소 (5가지 100% 동일 좌표·표정) */}
-        <path d="M101 70 Q107 67 113 70" fill="none" stroke={strokeColor} strokeWidth="1.8" strokeLinecap="round" />
-        <path d="M127 70 Q133 67 139 70" fill="none" stroke={strokeColor} strokeWidth="1.8" strokeLinecap="round" />
-        <circle cx="107" cy="80" r="3" fill={strokeColor} />
-        <circle cx="133" cy="80" r="3" fill={strokeColor} />
-        <circle cx="106" cy="79" r="1" fill="#FFFFFF" />
-        <circle cx="132" cy="79" r="1" fill="#FFFFFF" />
-        <ellipse cx="99" cy="88" rx="4.5" ry="2.4" fill="#F4A59A" opacity="0.55" />
-        <ellipse cx="141" cy="88" rx="4.5" ry="2.4" fill="#F4A59A" opacity="0.55" />
-        <path
-          d="M113 94 Q120 100 127 94"
-          fill="none"
-          stroke={strokeColor}
-          strokeWidth="2.1"
-          strokeLinecap="round"
-        />
+          {/* 양쪽 귀 (짧은 머리·스포츠형·묶은 머리 등에서 또렷이 보임) */}
+          <circle cx="89" cy="83" r="7" fill={skinColor} stroke={strokeColor} strokeWidth={sw} />
+          <circle cx="151" cy="83" r="7" fill={skinColor} stroke={strokeColor} strokeWidth={sw} />
+
+          {/* 얼굴 (5가지 모두 100% 동일 크기·위치) */}
+          <ellipse
+            cx="120"
+            cy="80"
+            rx="30"
+            ry="32"
+            fill={skinColor}
+            stroke={strokeColor}
+            strokeWidth={sw}
+          />
+          {is3DDreams && (
+            <ellipse cx="120" cy="80" rx="30" ry="32" fill={`url(#${uid}-3d)`} />
+          )}
+
+          {/* 5가지 헤어스타일별 앞/윗머리 라인 */}
+          {hairstyleId === 'buzz_short' && (
+            <g>
+              <path
+                d="M90 73 C90 48 104 42 120 42 C136 42 150 48 150 73 C145 59 134 54 120 54 C106 54 95 59 90 73 Z"
+                fill={hairColor}
+                stroke={strokeColor}
+                strokeWidth={sw}
+                strokeLinejoin="round"
+              />
+              {is3DDreams && (
+                <path
+                  d="M90 73 C90 48 104 42 120 42 C136 42 150 48 150 73 C145 59 134 54 120 54 C106 54 95 59 90 73 Z"
+                  fill={`url(#${uid}-3d)`}
+                />
+              )}
+              <line x1="107" y1="47" x2="108" y2="51" stroke={hairHighlight} strokeWidth="1.5" strokeLinecap="round" />
+              <line x1="120" y1="45" x2="120" y2="50" stroke={hairHighlight} strokeWidth="1.5" strokeLinecap="round" />
+              <line x1="133" y1="47" x2="132" y2="51" stroke={hairHighlight} strokeWidth="1.5" strokeLinecap="round" />
+            </g>
+          )}
+
+          {hairstyleId === 'short_bangs' && (
+            <g>
+              <path
+                d="M88 73 C84 42 100 32 120 32 C140 32 156 42 152 73 C148 63 142 60 137 62 L131 69 L123 60 L115 70 L108 61 L99 68 C94 64 91 66 88 73 Z"
+                fill={hairColor}
+                stroke={strokeColor}
+                strokeWidth={sw}
+                strokeLinejoin="round"
+              />
+              {is3DDreams && (
+                <path
+                  d="M88 73 C84 42 100 32 120 32 C140 32 156 42 152 73 C148 63 142 60 137 62 L131 69 L123 60 L115 70 L108 61 L99 68 C94 64 91 66 88 73 Z"
+                  fill={`url(#${uid}-3d)`}
+                />
+              )}
+              <path
+                d="M101 41 Q120 36 139 42"
+                fill="none"
+                stroke={hairHighlight}
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </g>
+          )}
+
+          {hairstyleId === 'bob' && (
+            <g>
+              <path
+                d="M85 80 C83 45 99 35 120 35 C141 35 157 45 155 80 L154 114 C148 116 144 112 144 104 L144 68 L133 65 L123 69 L112 65 L96 68 L96 104 C96 112 92 116 86 114 Z"
+                fill={hairColor}
+                stroke={strokeColor}
+                strokeWidth={sw}
+                strokeLinejoin="round"
+              />
+              {is3DDreams && (
+                <path
+                  d="M85 80 C83 45 99 35 120 35 C141 35 157 45 155 80 L154 114 C148 116 144 112 144 104 L144 68 L133 65 L123 69 L112 65 L96 68 L96 104 C96 112 92 116 86 114 Z"
+                  fill={`url(#${uid}-3d)`}
+                />
+              )}
+              <path
+                d="M102 44 Q120 39 138 44"
+                fill="none"
+                stroke={hairHighlight}
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </g>
+          )}
+
+          {hairstyleId === 'long' && (
+            <g>
+              <path
+                d="M84 82 C83 45 99 35 120 35 C141 35 157 45 156 82 L162 152 C156 156 148 154 146 144 L146 68 C135 58 126 55 120 58 C114 55 105 58 94 68 L94 144 C92 154 84 156 78 152 Z"
+                fill={hairColor}
+                stroke={strokeColor}
+                strokeWidth={sw}
+                strokeLinejoin="round"
+              />
+              {is3DDreams && (
+                <path
+                  d="M84 82 C83 45 99 35 120 35 C141 35 157 45 156 82 L162 152 C156 156 148 154 146 144 L146 68 C135 58 126 55 120 58 C114 55 105 58 94 68 L94 144 C92 154 84 156 78 152 Z"
+                  fill={`url(#${uid}-3d)`}
+                />
+              )}
+              <path
+                d="M103 44 Q113 40 120 43 Q127 40 137 44"
+                fill="none"
+                stroke={hairHighlight}
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </g>
+          )}
+
+          {hairstyleId === 'tied' && (
+            <g>
+              <path
+                d="M89 74 C89 45 103 37 120 37 C137 37 151 45 151 74 C144 59 133 54 120 54 C107 54 96 59 89 74 Z"
+                fill={hairColor}
+                stroke={strokeColor}
+                strokeWidth={sw}
+                strokeLinejoin="round"
+              />
+              {is3DDreams && (
+                <path
+                  d="M89 74 C89 45 103 37 120 37 C137 37 151 45 151 74 C144 59 133 54 120 54 C107 54 96 59 89 74 Z"
+                  fill={`url(#${uid}-3d)`}
+                />
+              )}
+              <path
+                d="M103 45 Q120 41 137 46"
+                fill="none"
+                stroke={hairHighlight}
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
+            </g>
+          )}
+
+          {/* 눈썹, 눈, 볼터치, 미소 (5가지 100% 동일 좌표·표정) */}
+          <path d="M101 70 Q107 67 113 70" fill="none" stroke="#3D2E2A" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M127 70 Q133 67 139 70" fill="none" stroke="#3D2E2A" strokeWidth="1.8" strokeLinecap="round" />
+          <circle cx="107" cy="80" r={is3DDreams ? '3.3' : '3'} fill="#1E2430" />
+          <circle cx="133" cy="80" r={is3DDreams ? '3.3' : '3'} fill="#1E2430" />
+          <circle cx="106" cy="79" r="1.1" fill="#FFFFFF" />
+          <circle cx="132" cy="79" r="1.1" fill="#FFFFFF" />
+          <ellipse cx="99" cy="88" rx="4.5" ry="2.4" fill="#F4A59A" opacity="0.55" />
+          <ellipse cx="141" cy="88" rx="4.5" ry="2.4" fill="#F4A59A" opacity="0.55" />
+          <path
+            d="M113 94 Q120 100 127 94"
+            fill="none"
+            stroke={is3DDreams ? '#6A3B32' : strokeColor}
+            strokeWidth="2.1"
+            strokeLinecap="round"
+          />
+        </g>
       </svg>
     </div>
   );

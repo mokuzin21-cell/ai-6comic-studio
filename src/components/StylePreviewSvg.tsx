@@ -1,55 +1,77 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { getImageAsset } from '../data/assets';
 import { ArtStyleId, ComicLayoutId, ComicTextModeId } from '../types/comic';
-import { StepSceneIllustrationSvg } from './StepSceneIllustrations';
+
+const ART_STYLE_SHEET_POSITIONS: Record<
+  ArtStyleId,
+  { position: string; label: string }
+> = {
+  '3d_animation': {
+    position: '0.6% 0.8%',
+    label: '공원에서 스케치하는 학생 - 3D 애니메이션 스타일 예시',
+  },
+  webtoon: {
+    position: '50% 0.8%',
+    label: '공원에서 스케치하는 학생 - 웹툰 스타일 예시',
+  },
+  japanese_anime: {
+    position: '99.4% 0.8%',
+    label: '공원에서 스케치하는 학생 - 일본 애니메이션 스타일 예시',
+  },
+  american_comic: {
+    position: '0.6% 99.2%',
+    label: '공원에서 스케치하는 학생 - 미국 코믹북 스타일 예시',
+  },
+  watercolor_storybook: {
+    position: '50% 99.2%',
+    label: '공원에서 스케치하는 학생 - 수채화 그림책 스타일 예시',
+  },
+  clay_animation: {
+    position: '99.4% 99.2%',
+    label: '공원에서 스케치하는 학생 - 클레이 애니메이션 스타일 예시',
+  },
+};
 
 /**
- * 6개 그림 스타일 비교 일러스트:
- * 6개 카드 모두 "공원 벤치 옆에서 학생이 스케치북에 그림을 그리는 장면"의
- * 동일한 인물 외형·포즈·공원 벤치·나무·카메라 구도를 공유하고,
- * 선 굵기·명암·하이라이트·질감만 스타일별로 또렷하게 다르게 표현합니다.
+ * 6개 그림 스타일 비교 시각 요소:
+ * - 4개 대주제 공통으로 원본 시트(comic-style-sheet.png, 3열 × 2행)에서 선택지 ID에 맞는 한 칸만 표시합니다.
+ * - 경계 인접 3~5px 안티앨리어싱 번짐을 피하기 위해 306% × 204% 비율(정확한 2:1 시트 비율 유지)로 미세 크롭합니다.
+ * - 이미지 로드 실패 시에는 내장 SVG 비교 일러스트로 안전하게 fallback 됩니다.
  */
 export const ArtStyleComparisonVisual: React.FC<{
   styleId: ArtStyleId;
-  uploadedPreviewUrl?: string | null;
-}> = ({ styleId, uploadedPreviewUrl }) => {
-  if (styleId === 'keep_original') {
-    if (uploadedPreviewUrl) {
-      return (
-        <div className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl border border-[#E5E1D8] bg-[#FAF8F4] p-3">
-          <img
-            src={uploadedPreviewUrl}
-            alt="내가 첨부할 원본 캐릭터 그림 스타일"
-            referrerPolicy="no-referrer"
-            className="h-full w-full object-contain"
-          />
-        </div>
-      );
-    }
+  selectedTopicId?: string | null;
+}> = ({ styleId, selectedTopicId }) => {
+  const [imageFailed, setImageFailed] = useState(false);
+  const isDreamJobPath = selectedTopicId === 'topic_dream_job';
 
-    const existingCharAsset = getImageAsset('char_existing');
-    if (existingCharAsset.src) {
-      return (
-        <div className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#E5E1D8] bg-[#FAF8F4]">
-          <img
-            src={existingCharAsset.src}
-            alt="기존 캐릭터 그림의 원래 스타일 유지 예시"
-            referrerPolicy="no-referrer"
-            className="h-full w-full object-cover"
-          />
-        </div>
-      );
-    }
-
+  const comicSheet = getImageAsset('comic_style_sheet');
+  const sheetCell = ART_STYLE_SHEET_POSITIONS[styleId];
+  if (comicSheet.src && sheetCell && !imageFailed) {
     return (
-      <StepSceneIllustrationSvg
-        imageKey="char_existing"
-        altText="기존 캐릭터 그림의 원래 스타일 유지 예시"
-      />
+      <div
+        className="aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#E5E1D8] bg-[#EAF4FC]"
+        role="img"
+        aria-label={sheetCell.label}
+        style={{
+          backgroundImage: `url("${comicSheet.src}")`,
+          backgroundSize: '306% 204%',
+          backgroundPosition: sheetCell.position,
+          backgroundRepeat: 'no-repeat',
+        }}
+      >
+        <img
+          src={comicSheet.src}
+          alt=""
+          aria-hidden="true"
+          className="hidden"
+          onError={() => setImageFailed(true)}
+        />
+      </div>
     );
   }
 
-  const uid = `style-${styleId}`;
+  const uid = `style-${isDreamJobPath ? 'dreams-' : ''}${styleId}`;
   const is3D = styleId === '3d_animation';
   const isWebtoon = styleId === 'webtoon';
   const isAnime = styleId === 'japanese_anime';
@@ -59,8 +81,8 @@ export const ArtStyleComparisonVisual: React.FC<{
 
   const palette = {
     '3d_animation': {
-      skyTop: '#BDE3FF',
-      skyBottom: '#F5FAFF',
+      skyTop: isDreamJobPath ? '#D8D4FF' : '#BDE3FF',
+      skyBottom: isDreamJobPath ? '#FFF6ED' : '#F5FAFF',
       hill: '#84CE96',
       hillShadow: '#64B379',
       path: '#EFE2CB',
@@ -73,14 +95,14 @@ export const ArtStyleComparisonVisual: React.FC<{
       skinShade: '#F2B896',
       hair: '#3F302C',
       hairHighlight: '#735B54',
-      hoodie: '#5E88D4',
-      hoodieShade: '#4268B0',
+      hoodie: isDreamJobPath ? '#9B7EE0' : '#5E88D4',
+      hoodieShade: isDreamJobPath ? '#7A5CC2' : '#4268B0',
       pants: '#3E4B68',
-      stroke: '#6D554B',
+      stroke: isDreamJobPath ? '#7D63B8' : '#6D554B',
       strokeWidth: 0.6,
     },
     webtoon: {
-      skyTop: '#DBF1FF',
+      skyTop: isDreamJobPath ? '#EAE3FF' : '#DBF1FF',
       skyBottom: '#FFFFFF',
       hill: '#9AE1AC',
       hillShadow: '#7DCA91',
@@ -94,14 +116,14 @@ export const ArtStyleComparisonVisual: React.FC<{
       skinShade: '#F4C6A8',
       hair: '#292732',
       hairHighlight: '#4A4658',
-      hoodie: '#4B97D6',
-      hoodieShade: '#377BB5',
+      hoodie: isDreamJobPath ? '#9676DE' : '#4B97D6',
+      hoodieShade: isDreamJobPath ? '#7858C4' : '#377BB5',
       pants: '#36435E',
       stroke: '#1E2430',
       strokeWidth: 2.2,
     },
     japanese_anime: {
-      skyTop: '#7CC6FF',
+      skyTop: isDreamJobPath ? '#A5B4FC' : '#7CC6FF',
       skyBottom: '#FFF1DB',
       hill: '#72CD93',
       hillShadow: '#47A26D',
@@ -115,8 +137,8 @@ export const ArtStyleComparisonVisual: React.FC<{
       skinShade: '#EEB79D',
       hair: '#312645',
       hairHighlight: '#FFFFFF',
-      hoodie: '#507AE0',
-      hoodieShade: '#3456B4',
+      hoodie: isDreamJobPath ? '#8E74DB' : '#507AE0',
+      hoodieShade: isDreamJobPath ? '#664DB8' : '#3456B4',
       pants: '#2F3957',
       stroke: '#251D36',
       strokeWidth: 1.5,
@@ -136,14 +158,14 @@ export const ArtStyleComparisonVisual: React.FC<{
       skinShade: '#E09260',
       hair: '#14171F',
       hairHighlight: '#4E5870',
-      hoodie: '#E34234',
-      hoodieShade: '#9E2218',
+      hoodie: isDreamJobPath ? '#9059E8' : '#E34234',
+      hoodieShade: isDreamJobPath ? '#5F32AD' : '#9E2218',
       pants: '#263B6E',
       stroke: '#111318',
       strokeWidth: 3.4,
     },
     watercolor_storybook: {
-      skyTop: '#E5F2F8',
+      skyTop: isDreamJobPath ? '#EDE8FA' : '#E5F2F8',
       skyBottom: '#FDF8EE',
       hill: '#B2DEC0',
       hillShadow: '#8DC4A0',
@@ -157,14 +179,14 @@ export const ArtStyleComparisonVisual: React.FC<{
       skinShade: '#F2C9B2',
       hair: '#69534B',
       hairHighlight: '#967E74',
-      hoodie: '#79ADD4',
-      hoodieShade: '#5C8EB6',
+      hoodie: isDreamJobPath ? '#A992DB' : '#79ADD4',
+      hoodieShade: isDreamJobPath ? '#866EC0' : '#5C8EB6',
       pants: '#586680',
       stroke: '#725C52',
       strokeWidth: 1.0,
     },
     clay_animation: {
-      skyTop: '#D4ECFF',
+      skyTop: isDreamJobPath ? '#EAE2FA' : '#D4ECFF',
       skyBottom: '#F7F3EA',
       hill: '#84CA8A',
       hillShadow: '#68AE6F',
@@ -178,8 +200,8 @@ export const ArtStyleComparisonVisual: React.FC<{
       skinShade: '#EBA97F',
       hair: '#4B362D',
       hairHighlight: '#7D6053',
-      hoodie: '#EA8B46',
-      hoodieShade: '#C46828',
+      hoodie: isDreamJobPath ? '#A485DC' : '#EA8B46',
+      hoodieShade: isDreamJobPath ? '#7F60BD' : '#C46828',
       pants: '#445473',
       stroke: '#8D5F44',
       strokeWidth: 0.45,

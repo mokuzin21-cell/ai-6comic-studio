@@ -19,7 +19,6 @@ import {
   ART_STYLE_OPTIONS,
   COMIC_LAYOUT_OPTIONS,
   COMIC_TEXT_MODE_OPTIONS,
-  KEEP_ORIGINAL_STYLE_OPTION,
 } from '../data/designOptions';
 import { getCharacterDisplayName } from '../data/storyTemplates';
 import { getMainThemeById, getTopicById } from '../data/themes';
@@ -54,9 +53,8 @@ export const Step6FinalResult: React.FC<Step6FinalResultProps> = ({
 
   const isExistingCharacter = state.character.sourceType === 'existing_character';
 
-  const allStyles = [KEEP_ORIGINAL_STYLE_OPTION, ...ART_STYLE_OPTIONS];
   const selectedStyle =
-    allStyles.find((s) => s.id === state.design.artStyle) ?? ART_STYLE_OPTIONS[0];
+    ART_STYLE_OPTIONS.find((s) => s.id === state.design.artStyle) ?? ART_STYLE_OPTIONS[0];
   const selectedLayout =
     COMIC_LAYOUT_OPTIONS.find((l) => l.id === state.design.layout) ?? COMIC_LAYOUT_OPTIONS[0];
   const selectedTextMode =
@@ -130,7 +128,7 @@ export const Step6FinalResult: React.FC<Step6FinalResultProps> = ({
         </h2>
         <p className="mt-2 text-base text-[#4A5364]">
           {isExistingCharacter
-            ? '만화 프롬프트를 복사해서 ChatGPT 또는 Gemini에 붙여넣고, 캐릭터 그림을 함께 첨부해 보내세요.'
+            ? '프롬프트를 복사한 뒤, 기존 캐릭터 그림과 함께 ChatGPT 또는 Gemini에 보내요.'
             : '아래 프롬프트를 복사한 뒤 ChatGPT 또는 Gemini에 붙여넣으면 내가 만든 6컷 만화를 이미지로 그려 볼 수 있어요.'}
         </p>
       </div>

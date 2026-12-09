@@ -16,8 +16,7 @@ import {
 } from '../data/characterOptions';
 import { checkSafeInput } from '../data/safetyRules';
 import { CharacterConfig, CharacterSourceType } from '../types/comic';
-import { AssetVisual } from './AssetVisual';
-import { HairstylePreviewSvg } from './StepSceneIllustrations';
+import { CharacterSourcePreview, HairstylePreviewSvg } from './StepSceneIllustrations';
 
 interface Step2CharacterSelectionProps {
   character: CharacterConfig;
@@ -114,12 +113,9 @@ export const Step2CharacterSelection: React.FC<Step2CharacterSelectionProps> = (
                   </span>
                 )}
 
-                <AssetVisual
-                  imageKey={opt.imageKey}
+                <CharacterSourcePreview
+                  sourceType={opt.id}
                   altText={opt.altText}
-                  accentColor={accentColor}
-                  bgColor={bgColor}
-                  aspectClass="aspect-[4/3]"
                 />
 
                 <div className="mt-4">

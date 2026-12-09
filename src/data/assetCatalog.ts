@@ -5,7 +5,6 @@ import {
   ART_STYLE_OPTIONS,
   COMIC_LAYOUT_OPTIONS,
   COMIC_TEXT_MODE_OPTIONS,
-  KEEP_ORIGINAL_STYLE_OPTION,
 } from './designOptions';
 import { TOPIC_QUESTION_REGISTRY } from './questions';
 import { MAIN_THEMES, STORY_TOPICS, SUB_THEMES, getMainThemeById } from './themes';
@@ -111,9 +110,9 @@ export function buildAssetCatalog(): AssetCatalogEntry[] {
     }
   }
 
-  // 6. 캐릭터 선택지 (STEP 2)
+  // 6. 캐릭터 선택지 (STEP 2 공통 2열 시트 적용)
+  const charSourceSheet = getImageAsset('character_source_sheet');
   for (const ch of CHARACTER_SOURCE_OPTIONS) {
-    const asset = getImageAsset(ch.imageKey);
     entries.push({
       assetId: `char_${ch.id}`,
       category: 'character',
@@ -121,7 +120,7 @@ export function buildAssetCatalog(): AssetCatalogEntry[] {
       materialId: null,
       questionId: 'step2_source',
       optionId: ch.id,
-      imagePath: asset.src ?? `inline-svg://character/${ch.id}`,
+      imagePath: charSourceSheet.src ?? `inline-svg://character/${ch.id}`,
       altText: ch.altText,
       imageStyle: '캐릭터 안내 일러스트',
       imageDescription: ch.description,
@@ -129,8 +128,9 @@ export function buildAssetCatalog(): AssetCatalogEntry[] {
     });
   }
 
-  // 7. 그림 스타일 비교 (인라인 SVG 비교 일러스트 내장 등록)
-  for (const st of [KEEP_ORIGINAL_STYLE_OPTION, ...ART_STYLE_OPTIONS]) {
+  // 7. 그림 스타일 비교 (공통 그림 스타일 시트 적용)
+  const comicStyleSheet = getImageAsset('comic_style_sheet');
+  for (const st of ART_STYLE_OPTIONS) {
     entries.push({
       assetId: `art_style_${st.id}`,
       category: 'artStyle',
@@ -138,7 +138,7 @@ export function buildAssetCatalog(): AssetCatalogEntry[] {
       materialId: null,
       questionId: 'step5_q1',
       optionId: st.id,
-      imagePath: `inline-svg://style/${st.id}`,
+      imagePath: comicStyleSheet.src ?? `inline-svg://style/${st.id}`,
       altText: `${st.label} 스타일 비교 일러스트`,
       imageStyle: st.label,
       imageDescription: st.shortDesc,
