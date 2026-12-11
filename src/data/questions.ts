@@ -146,22 +146,37 @@ export function reconcileDependentAnswers(
 
     const visibleOptions = getVisibleOptionsForQuestion(q, nextAnswers);
     const validIds = new Set(visibleOptions.map((o) => o.optionId));
-
-    const retainedIds = existing.selectedOptionIds.filter(
-      (id) => id === '__custom__' || validIds.has(id)
+    const customOptIds = new Set(
+      visibleOptions.filter((o) => o.isCustomOption).map((o) => o.optionId)
     );
+
+    let retainedIds = existing.selectedOptionIds.filter(
+      (id) => (id === '__custom__' && q.allowCustomInput) || validIds.has(id)
+    );
+    if (q.selectionType === 'single' && retainedIds.length > 1) {
+      retainedIds = retainedIds.slice(0, 1);
+    }
+
+    const hasCustomSelected = retainedIds.some(
+      (id) => id === '__custom__' || customOptIds.has(id)
+    );
+    const nextCustomText = hasCustomSelected ? existing.customText ?? '' : '';
 
     const isSingleConfirmMode =
       q.selectionType === 'confirm' ||
       (Boolean(q.autoConfirmWhenSingleOption) && !q.allowCustomInput && visibleOptions.length === 1);
 
-    if (retainedIds.length !== existing.selectedOptionIds.length) {
-      if (retainedIds.length === 0 && !existing.customText?.trim()) {
+    if (
+      retainedIds.length !== existing.selectedOptionIds.length ||
+      nextCustomText !== (existing.customText ?? '')
+    ) {
+      if (retainedIds.length === 0) {
         delete nextAnswers[q.questionId];
       } else {
         nextAnswers[q.questionId] = {
           ...existing,
           selectedOptionIds: retainedIds,
+          customText: nextCustomText,
           confirmed: isSingleConfirmMode ? retainedIds.length > 0 && Boolean(existing.confirmed) : false,
         };
       }

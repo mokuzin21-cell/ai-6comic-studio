@@ -148,6 +148,7 @@ export interface QuestionItem {
   allowCustomInput: boolean;
   customInputLabel?: string;
   customInputPlaceholder?: string;
+  emptyCustomInputMessage?: string;
   suggestions?: string[];
   suggestionsByParent?: {
     dependsOnQuestionId: string;

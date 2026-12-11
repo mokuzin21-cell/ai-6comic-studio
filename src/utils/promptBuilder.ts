@@ -14,6 +14,54 @@ function getTopicSpecificSafetyGuidelines(state: PracticeState): string[] {
     extra.push(
       '- 직업의 구체적인 도구나 작업 공간은 학생이 선택한 직업에 맞추어 현실적이고 존중감 있게 표현해 주세요.'
     );
+    const q5Ids = state.answers['t01_q5']?.selectedOptionIds ?? [];
+    if (q5Ids.length > 0) {
+      const labelMap: Record<string, string> = {
+        t01_q5_family: '가족',
+        t01_q5_friend: '친구',
+        t01_q5_teacher: '선생님',
+        t01_q5_myself: '나 자신',
+      };
+      const chosenLabels = q5Ids.map((id) => labelMap[id]).filter(Boolean);
+      if (chosenLabels.length > 0) {
+        extra.push(
+          `- 4컷 응원 인물 제한: 4컷에서는 학생이 고른 응원 대상(${chosenLabels.join(', ')})만 반영하고, 선택하지 않은 다른 인물(가족·친구·선생님 등)을 임의로 추가하지 마세요.`
+        );
+      }
+      if (q5Ids.includes('t01_q5_myself')) {
+        extra.push(
+          '- ‘나 자신’ 응원 표현: ‘나 자신’은 미래의 어른 모습이나 별도의 분신 인물을 추가하지 말고, 현재의 학생 주인공이 스스로 힘을 내어 다시 도전하는 모습으로만 표현해 주세요.'
+        );
+      }
+    }
+    extra.push(
+      '- 6컷 두 시점 연결: 6컷에서는 30대 초반의 ‘미래의 나’와 학생 시절의 ‘지금의 나’가 얼굴·머리 모양·안경 특징을 이어 같은 인물의 두 시점으로 분명히 알아볼 수 있게 그려 주세요.'
+    );
+    const includeSpeechBubble =
+      state.design.textMode === 'speech_only' || state.design.textMode === 'both';
+    if (includeSpeechBubble) {
+      const q6Answer = state.answers['t01_q6'];
+      const q6LabelMap: Record<string, string> = {
+        t01_q6_line_best: '최선을 다해 줘서 고마워.',
+        t01_q6_line_start: '시작해 줘서 고마워.',
+        t01_q6_line_proud: '그때의 네가 참 자랑스러워.',
+        t01_q6_line_dream: '우리, 그때 꿈꿨던 일을 하고 있어!',
+        t01_q6_line_nevergiveup: '포기하지 않아 줘서 고마워.',
+      };
+      const selectedQ6Id = q6Answer?.selectedOptionIds[0] ?? '';
+      const q6FromAnswer =
+        selectedQ6Id === 't01_q6_line_custom'
+          ? (q6Answer?.customText ?? '').trim()
+          : q6LabelMap[selectedQ6Id] ?? '';
+      const panel6DialogueRaw = state.panels
+        .find((p) => p.panelNumber === 6)
+        ?.dialogue?.replace(/^[“"]|[”"]$/g, '')
+        .trim();
+      const targetQuote = panel6DialogueRaw || q6FromAnswer;
+      extra.push(
+        `- 6컷 미래의 나 말풍선 지시: 6컷의 말풍선은 ‘지금의 나’가 아니라 30대 초반 어른 모습인 ‘미래의 나’의 말풍선으로 배치하고, 문장(${targetQuote ? `"${targetQuote}"` : '6컷 대사'})을 바꾸거나 줄이지 말고 원문 그대로 넣어 주세요.`
+      );
+    }
   }
   if (topicId === 'topic_clean_body') {
     extra.push(
@@ -124,8 +172,11 @@ function getPanelAgeDirective(
     if (panelNumber === 2) {
       return `${startingAgeLabel} 모습의 주인공이 미래를 상상하는 장면 (상상 속 말풍선이나 그림에 미래의 모습이 함께 나올 경우, 그 상상 속 미래의 인물만 30대 초반의 어른으로 표현하고 현재의 주인공은 ${startingAgeLabel} 나이를 그대로 유지)`;
     }
-    if (panelNumber === 5 || panelNumber === 6) {
-      return '시간이 흘러 꿈을 이룬 30대 초반의 어른 모습 (학생 시절 주인공과 같은 얼굴 특징·안경 여부를 자연스럽게 이어 동일 인물임이 드러나게 표현)';
+    if (panelNumber === 5) {
+      return '시간이 흘러 꿈을 이룬 30대 초반의 어른 모습 (학생 시절 주인공과 같은 얼굴·머리 모양·안경 특징을 자연스럽게 이어 동일 인물임이 드러나게 표현)';
+    }
+    if (panelNumber === 6) {
+      return `시간이 흘러 30대 초반의 어른이 된 ‘미래의 나’와 ‘${startingAgeLabel}’ 학생 시절의 ‘지금의 나’가 함께 마주 보는 장면 (두 시점의 주인공은 얼굴 특징·머리 모양·안경 착용 여부를 일관되게 이어 같은 사람임을 한눈에 알아볼 수 있게 표현)`;
     }
     return `${startingAgeLabel} 나이의 학생 모습 유지`;
   }

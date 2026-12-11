@@ -84,14 +84,55 @@ export const Step3StoryEngine: React.FC<Step3StoryEngineProps> = ({
     currentQuestion.confirmationText ||
     '이해했어요!';
 
-  const currentAnswer: QuestionAnswer = answers[currentQuestion.questionId] ?? {
+  const rawAnswer: QuestionAnswer = answers[currentQuestion.questionId] ?? {
     questionId: currentQuestion.questionId,
     selectedOptionIds: [],
     customText: '',
     confirmed: false,
   };
 
-  const isCustomSelected = currentAnswer.selectedOptionIds.includes('__custom__');
+  const visibleOptionIdSet = new Set(visibleOptions.map((o) => o.optionId));
+  const customOptionIdSet = new Set(
+    visibleOptions.filter((o) => o.isCustomOption).map((o) => o.optionId)
+  );
+  const sanitizedIdsRaw = rawAnswer.selectedOptionIds.filter(
+    (id) => (id === '__custom__' && currentQuestion.allowCustomInput) || visibleOptionIdSet.has(id)
+  );
+  const sanitizedIds =
+    currentQuestion.selectionType === 'single' && sanitizedIdsRaw.length > 1
+      ? sanitizedIdsRaw.slice(0, 1)
+      : sanitizedIdsRaw;
+  const isCustomSelected =
+    sanitizedIds.includes('__custom__') ||
+    sanitizedIds.some((id) => customOptionIdSet.has(id));
+  const currentAnswer: QuestionAnswer = {
+    ...rawAnswer,
+    selectedOptionIds: sanitizedIds,
+    customText: isCustomSelected ? rawAnswer.customText ?? '' : '',
+  };
+
+  // 이전 버전 저장값(삭제된 Q1/Q6 선택지 등)이 남아 있는 경우 즉시 정리해 다시 선택할 수 있게 함
+  useEffect(() => {
+    const reconciled = reconcileDependentAnswers(questions, answers);
+    const prevKeys = Object.keys(answers);
+    const nextKeys = Object.keys(reconciled);
+    const changed =
+      prevKeys.length !== nextKeys.length ||
+      prevKeys.some((k) => {
+        const a = answers[k];
+        const b = reconciled[k];
+        if (!a || !b) return a !== b;
+        return (
+          a.selectedOptionIds.join(',') !== b.selectedOptionIds.join(',') ||
+          (a.customText ?? '') !== (b.customText ?? '') ||
+          Boolean(a.confirmed) !== Boolean(b.confirmed)
+        );
+      });
+    if (changed) {
+      onChangeAnswers(reconciled);
+    }
+  }, [questions, answers, onChangeAnswers]);
+
   const customInputSafety = checkSafeInput(currentAnswer.customText ?? '');
   const exclusiveSet = new Set(currentQuestion.exclusiveOptionIds ?? []);
 
@@ -104,6 +145,8 @@ export const Step3StoryEngine: React.FC<Step3StoryEngineProps> = ({
     onChangeAnswers(reconciled);
   };
 
+  const isCustomId = (id: string) => id === '__custom__' || customOptionIdSet.has(id);
+
   const handleOptionClick = (optionId: string) => {
     const selected = currentAnswer.selectedOptionIds;
     const isAlready = selected.includes(optionId);
@@ -113,11 +156,13 @@ export const Step3StoryEngine: React.FC<Step3StoryEngineProps> = ({
         updateAnswerWithReconcile({
           ...currentAnswer,
           selectedOptionIds: [],
+          customText: '',
         });
       } else {
         updateAnswerWithReconcile({
           ...currentAnswer,
           selectedOptionIds: [optionId],
+          customText: isCustomId(optionId) ? currentAnswer.customText ?? '' : '',
         });
       }
       return;
@@ -125,9 +170,12 @@ export const Step3StoryEngine: React.FC<Step3StoryEngineProps> = ({
 
     if (currentQuestion.selectionType === 'multi') {
       if (isAlready) {
+        const nextIds = selected.filter((id) => id !== optionId);
+        const stillHasCustom = nextIds.some(isCustomId);
         updateAnswerWithReconcile({
           ...currentAnswer,
-          selectedOptionIds: selected.filter((id) => id !== optionId),
+          selectedOptionIds: nextIds,
+          customText: stillHasCustom ? currentAnswer.customText ?? '' : '',
         });
         return;
       }
@@ -137,6 +185,7 @@ export const Step3StoryEngine: React.FC<Step3StoryEngineProps> = ({
         updateAnswerWithReconcile({
           ...currentAnswer,
           selectedOptionIds: [optionId],
+          customText: isCustomId(optionId) ? currentAnswer.customText ?? '' : '',
         });
         return;
       }
@@ -144,9 +193,12 @@ export const Step3StoryEngine: React.FC<Step3StoryEngineProps> = ({
       // 기존에 배타적 선택지가 선택되어 있었다면 제거하고 새 선택지 반영
       const filteredWithoutExclusive = selected.filter((id) => !exclusiveSet.has(id));
       if (filteredWithoutExclusive.length < currentQuestion.maxSelections) {
+        const nextIds = [...filteredWithoutExclusive, optionId];
+        const stillHasCustom = nextIds.some(isCustomId);
         updateAnswerWithReconcile({
           ...currentAnswer,
-          selectedOptionIds: [...filteredWithoutExclusive, optionId],
+          selectedOptionIds: nextIds,
+          customText: stillHasCustom ? currentAnswer.customText ?? '' : '',
         });
       }
     }
@@ -216,7 +268,9 @@ export const Step3StoryEngine: React.FC<Step3StoryEngineProps> = ({
     if (isCustomSelected && !currentAnswer.customText?.trim()) {
       return {
         valid: false,
-        message: '직접 입력하기를 골랐어요. 빈칸에 내용을 입력해 주세요.',
+        message:
+          currentQuestion.emptyCustomInputMessage ||
+          '직접 입력하기를 골랐어요. 빈칸에 내용을 입력해 주세요.',
       };
     }
 
@@ -245,10 +299,12 @@ export const Step3StoryEngine: React.FC<Step3StoryEngineProps> = ({
 
   const selectionLimitGuide = isConfirmMode
     ? '아래 내용을 천천히 읽고 확인 버튼을 눌러 주세요.'
+    : currentQuestion.selectionType === 'multi'
+    ? currentQuestion.helperText
+      ? `${currentQuestion.helperText} (현재 ${currentAnswer.selectedOptionIds.length} / ${currentQuestion.maxSelections}개 선택)`
+      : `최대 ${currentQuestion.maxSelections}개까지 고를 수 있어요. (현재 ${currentAnswer.selectedOptionIds.length} / ${currentQuestion.maxSelections}개 선택)`
     : currentQuestion.helperText
     ? currentQuestion.helperText
-    : currentQuestion.selectionType === 'multi'
-    ? `최대 ${currentQuestion.maxSelections}개까지 고를 수 있어요. (현재 ${currentAnswer.selectedOptionIds.length} / ${currentQuestion.maxSelections}개 선택)`
     : '1개를 골라 주세요. 다시 누르면 선택이 취소돼요.';
 
   const hasExclusiveSelected = currentAnswer.selectedOptionIds.some((id) =>
@@ -396,6 +452,7 @@ export const Step3StoryEngine: React.FC<Step3StoryEngineProps> = ({
 
                   <AssetVisual
                     imageKey={opt.imageKey}
+                    optionId={opt.optionId}
                     altText={opt.altText}
                     accentColor={accentColor}
                     bgColor={bgColor}
@@ -405,6 +462,11 @@ export const Step3StoryEngine: React.FC<Step3StoryEngineProps> = ({
                   <span className="mt-3.5 text-lg font-bold text-[#1E2430] leading-snug">
                     {opt.label}
                   </span>
+                  {opt.description && (
+                    <span className="mt-1.5 text-sm text-[#525B6C] leading-relaxed">
+                      {opt.description}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -458,7 +520,7 @@ export const Step3StoryEngine: React.FC<Step3StoryEngineProps> = ({
         )}
 
         {/* 직접 입력창 및 추천 문장 선택 */}
-        {currentQuestion.allowCustomInput && isCustomSelected && (
+        {(currentQuestion.allowCustomInput || customOptionIdSet.size > 0) && isCustomSelected && (
           <div className="mt-6 rounded-2xl border border-[#D9D4C8] bg-[#FAF8F4] p-5 space-y-4">
             <div>
               <label

@@ -28,12 +28,12 @@ export const DEFAULT_PANEL_DEFINITIONS: PanelDefinition[] = [
 
 export const TOPIC_PANEL_OVERRIDES: Record<string, PanelDefinition[]> = {
   topic_dream_job: [
-    { panelNumber: 1, defaultTitle: '꿈의 시작', sourceQuestionIndices: [1] },
+    { panelNumber: 1, defaultTitle: '꿈의 시작', sourceQuestionIndices: [0, 1] },
     { panelNumber: 2, defaultTitle: '나의 꿈', sourceQuestionIndices: [0, 2] },
-    { panelNumber: 3, defaultTitle: '꿈을 위한 도전', sourceQuestionIndices: [3] },
-    { panelNumber: 4, defaultTitle: '응원과 성장', sourceQuestionIndices: [3, 4] },
+    { panelNumber: 3, defaultTitle: '꿈을 위한 도전', sourceQuestionIndices: [0, 3] },
+    { panelNumber: 4, defaultTitle: '응원과 성장', sourceQuestionIndices: [0, 3, 4] },
     { panelNumber: 5, defaultTitle: '꿈을 이룬 나', sourceQuestionIndices: [0] },
-    { panelNumber: 6, defaultTitle: '행복한 미래', sourceQuestionIndices: [5] },
+    { panelNumber: 6, defaultTitle: '미래의 내가 건네는 말', sourceQuestionIndices: [0, 5] },
   ],
   topic_favorite_activity: [
     { panelNumber: 1, defaultTitle: '나의 즐거운 일상', sourceQuestionIndices: [0, 1] },
@@ -164,15 +164,23 @@ function getAnswerLabels(
 ): string[] {
   if (!question || !answer) return [];
   const items: string[] = [];
+  let hasCustomSelected = false;
 
   for (const id of answer.selectedOptionIds) {
-    if (id === '__custom__') continue;
+    if (id === '__custom__') {
+      hasCustomSelected = true;
+      continue;
+    }
     const found = question.options.find((o) => o.optionId === id);
     if (found) {
+      if (found.isCustomOption) {
+        hasCustomSelected = true;
+        continue;
+      }
       items.push(useStoryValue ? found.storyValue || found.label : found.label);
     }
   }
-  if (answer.customText?.trim()) {
+  if (hasCustomSelected && answer.customText?.trim()) {
     items.push(answer.customText.trim());
   }
   return items;
@@ -208,18 +216,18 @@ export function generateRecommendedTitle(state: PracticeState): string {
   const getRawFirst = (qId: string, registryMap?: Record<string, string>) => {
     const a = ans[qId];
     if (!a) return '';
-    if (a.customText?.trim()) return a.customText.trim();
     const id = a.selectedOptionIds[0];
+    if (id === '__custom__' && a.customText?.trim()) return a.customText.trim();
     if (!id) return '';
     return registryMap?.[id] ?? '';
   };
 
   switch (topic.id) {
     case 'topic_dream_job': {
-      if (hasOpt(ans['t01_q1'], 't01_q1_unsure')) {
-        return '나만의 멋진 꿈을 찾아서!';
-      }
-      const custom = ans['t01_q1']?.customText?.trim();
+      const custom =
+        ans['t01_q1']?.selectedOptionIds.includes('__custom__')
+          ? ans['t01_q1']?.customText?.trim()
+          : '';
       const jobMap: Record<string, string> = {
         t01_q1_chef: '요리사',
         t01_q1_barista: '바리스타',
@@ -234,7 +242,7 @@ export function generateRecommendedTitle(state: PracticeState): string {
         t01_q1_florist: '플로리스트',
         t01_q1_photographer: '사진작가',
         t01_q1_mechanic: '자동차 정비사',
-        t01_q1_office: '사무원',
+        t01_q1_office: '회사 사무 직원',
         t01_q1_store: '매장 직원',
         t01_q1_librarian: '도서관 직원',
       };
@@ -424,81 +432,740 @@ export function generateDraftPanels(
 
   if (topicId === 'topic_dream_job') {
     const isUnsureJob = hasOpt(a(0), 't01_q1_unsure');
+    const selectedJobOptionId = a(0)?.selectedOptionIds[0] ?? '';
     const isUnknownOrigin = hasOpt(a(1), 't01_q2_unknown');
+    const isVideoOrigin = hasOpt(a(1), 't01_q2_video');
+    const isBookOrigin = hasOpt(a(1), 't01_q2_book');
+    const isHeardOrigin = hasOpt(a(1), 't01_q2_heard');
+    const isSeenOrigin = hasOpt(a(1), 't01_q2_seen');
+    const isTriedOrigin = hasOpt(a(1), 't01_q2_tried');
     const job = joined(0) || '나만의 꿈';
     const origin = joined(1);
-    const reason = joined(2);
     const effort = joined(3);
     const supporter = joined(4);
     const feeling = stripTrailingPeriod(joinedRaw(5) || '행복해요');
 
-    blueprints[1] = {
-      sceneDescription: isUnknownOrigin
-        ? `${heroSubject} 미래에 자신이 어떤 일을 하며 살아갈지 가만히 떠올려 봅니다.`
-        : isUnsureJob
-        ? `${heroSubject} ${attachParticle(origin, '을/를')} 떠올리며 세상에 어떤 다양한 직업이 있는지 궁금해합니다.`
-        : `${heroSubject} ${attachParticle(origin, '을/를')} 통해 ‘${job}’이라는 멋진 직업을 처음 알게 됩니다.`,
-      characterAction: isUnknownOrigin
-        ? '창밖을 바라보며 미래의 모습을 조용히 상상한다'
-        : '궁금한 표정으로 다양한 직업 모습을 바라본다',
-      characterEmotion: '호기심과 설렘',
-      background: '따뜻한 햇살이 드는 교실 또는 편안한 책상 앞',
-      dialogue: isUnsureJob ? '“나에게 어울리는 꿈은 무엇일까?”' : `“우와, ${job} 정말 멋지다!”`,
-      narration: isUnknownOrigin
-        ? `${heroNominative} 미래의 꿈을 차분히 그려 보기 시작했어요.`
-        : `${origin}에서 시작된 작은 호기심이 싹트기 시작했어요.`,
+    const DREAM_JOB_SCENE_CONTEXT: Record<
+      string,
+      {
+        workplace: string;
+        watchAction: string;
+        tryAction: string;
+        struggleScene: string;
+        struggleAction: string;
+        struggleDialogue: string;
+        askAction: string;
+        practiceAction: string;
+        retryWayAction: string;
+        togetherAction: string;
+        restAction: string;
+      }
+    > = {
+      t01_q1_chef: {
+        workplace: '요리 공간이나 식당 주방',
+        watchAction: '요리사가 재료를 손질하고 음식을 정성껏 만드는 모습을 곁에서 지켜본다',
+        tryAction: '앞치마를 두르고 요리 도구를 사용해 직접 음식을 만들어 본다',
+        struggleScene: '요리 연습 중 재료 손질과 불 조절이 마음처럼 되지 않아 막힙니다',
+        struggleAction: '냄비와 재료를 내려다보며 당황한 표정으로 손을 멈춘다',
+        struggleDialogue: '“어라, 불 조절이 생각처럼 쉽지 않네…”',
+        askAction: '막혔던 요리 순서를 가리키며 조리 방법을 물어보고 다시 요리를 이어 간다',
+        practiceAction: '재료 손질과 조리 동작을 서두르지 않고 천천히 여러 번 연습한다',
+        retryWayAction: '조리 순서를 다시 정리하고 다른 냄비와 도구로 바꾸어 음식을 다시 만든다',
+        togetherAction: '한 사람은 재료를 다듬고 한 사람은 볶으며 역할을 나누어 요리를 이어 간다',
+        restAction: '잠깐 숨을 고르고 물 한 잔을 마신 뒤, 멈췄던 요리 작업을 다시 이어 간다',
+      },
+      t01_q1_barista: {
+        workplace: '카페 카운터와 음료 제조 공간',
+        watchAction: '바리스타가 음료를 정성껏 만들고 컵을 준비하는 모습을 곁에서 지켜본다',
+        tryAction: '체험 활동에서 음료 제조 도구를 사용해 음료를 직접 만들어 본다',
+        struggleScene: '음료 만들기 연습 중 재료 비율과 거품 맞추기가 잘 되지 않아 막힙니다',
+        struggleAction: '컵과 계량 도구를 바라보며 아쉬운 표정으로 손을 멈춘다',
+        struggleDialogue: '“음, 음료 비율이 생각처럼 잘 안 맞네…”',
+        askAction: '어려웠던 음료 제조 순서를 질문해 알맞은 비율을 익히고 다시 만든다',
+        practiceAction: '붓는 속도와 손동작을 천천히 조절하며 여러 번 반복해 연습한다',
+        retryWayAction: '재료를 넣는 순서와 계량 도구를 바꾸어 음료를 새로 만들어 본다',
+        togetherAction: '한 사람은 재료를 준비하고 한 사람은 음료를 담아 역할을 나누어 완성한다',
+        restAction: '잠깐 의자에 앉아 숨을 고른 뒤, 다시 음료 제조대에 서서 작업을 이어 간다',
+      },
+      t01_q1_baker: {
+        workplace: '따뜻한 빵 냄새가 가득한 베이커리 작업 공간',
+        watchAction: '제과제빵사가 반죽을 빚고 빵을 굽는 모습을 곁에서 지켜본다',
+        tryAction: '앞치마를 입고 반죽을 만지며 빵과 과자를 직접 만들어 본다',
+        struggleScene: '제과제빵 연습 중 빵 반죽 모양이 생각처럼 잘 잡히지 않아 막힙니다',
+        struggleAction: '고르게 빚어지지 않은 반죽을 작업대 위에서 보며 고민한다',
+        struggleDialogue: '“어라, 반죽 모양이 생각대로 잘 안 잡히네…”',
+        askAction: '반죽이 뭉치는 부분을 가리키며 빚는 방법을 물어보고 다시 만들어 본다',
+        practiceAction: '손의 힘을 고르게 조절하며 반죽 빚는 동작을 천천히 여러 번 연습한다',
+        retryWayAction: '반죽을 작은 덩이로 나누어 순서를 바꿔 차근차근 다시 빚어 간다',
+        togetherAction: '계량과 반죽 성형 역할을 나누어 함께 호흡을 맞춰 빵을 빚는다',
+        restAction: '잠깐 숨을 고르고 물 한 잔을 마신 뒤, 작업대 위 반죽을 다시 손에 쥐고 이어 빚는다',
+      },
+      t01_q1_designer: {
+        workplace: '스케치와 색상 견본이 놓인 디자인 작업실',
+        watchAction: '디자이너가 스케치를 그리고 색상을 고르며 작품을 구상하는 모습을 지켜본다',
+        tryAction: '스케치 도구와 색상 자료를 이용해 원하는 디자인을 직접 그려 본다',
+        struggleScene: '디자인 구상 중 색 조합과 형태가 어울리지 않아 막힙니다',
+        struggleAction: '스케치북과 색상 견본을 번갈아 보며 연필을 멈춘다',
+        struggleDialogue: '“음, 색이랑 모양이 잘 안 어울리는 것 같아…”',
+        askAction: '막히는 스케치 부분을 짚어 보며 어울리는 구성을 물어보고 고쳐 나간다',
+        practiceAction: '선 긋기와 색칠을 서두르지 않고 천천히 여러 번 그려 보며 익힌다',
+        retryWayAction: '그리는 순서를 바꾸고 다른 색연필과 도구를 사용해 디자인을 다시 그린다',
+        togetherAction: '아이디어 스케치와 색 고르기 역할을 나누어 함께 작품을 이어 간다',
+        restAction: '잠깐 눈을 쉬고 기지개를 켠 뒤, 다시 책상에 앉아 그리던 디자인을 이어 간다',
+      },
+      t01_q1_webtoon: {
+        workplace: '그림 태블릿과 원고가 놓인 웹툰 작업 공간',
+        watchAction: '웹툰 작가가 장면을 구상하고 캐릭터를 그려 나가는 모습을 지켜본다',
+        tryAction: '만화 칸을 나누고 캐릭터와 짧은 장면을 직접 그려 본다',
+        struggleScene: '웹툰을 그리던 중 인물 표정과 칸의 연결이 자연스럽지 않아 막힙니다',
+        struggleAction: '태블릿 화면을 바라보며 펜을 멈추고 고개를 갸웃거린다',
+        struggleDialogue: '“장면이 자연스럽게 이어지지 않아서 어렵네…”',
+        askAction: '어색한 만화 칸을 보여 주며 구도 잡는 방법을 물어보고 다시 그린다',
+        practiceAction: '인물 표정과 선 긋기를 작은 칸에 천천히 여러 번 연습한다',
+        retryWayAction: '칸 배치를 바꾸고 굵기가 다른 브러시 도구로 장면을 다시 그려 본다',
+        togetherAction: '이야기 구상과 밑그림·채색 역할을 나누어 함께 웹툰 장면을 이어 간다',
+        restAction: '잠깐 손목을 풀고 물 한 잔을 마신 뒤, 멈췄던 만화 칸을 다시 이어 그린다',
+      },
+      t01_q1_gamedev: {
+        workplace: '컴퓨터 모니터와 기획 노트가 놓인 게임 개발 공간',
+        watchAction: '게임 개발자가 화면 속 캐릭터와 규칙을 만들며 테스트하는 모습을 지켜본다',
+        tryAction: '체험 활동에서 간단한 게임 화면이나 캐릭터 움직임을 직접 만들어 본다',
+        struggleScene: '게임 만들기 중 캐릭터 움직임과 규칙이 생각대로 작동하지 않아 막힙니다',
+        struggleAction: '모니터 화면을 바라보며 손이 멈춘 채 원인을 찾는다',
+        struggleDialogue: '“어? 캐릭터가 내가 정한 대로 안 움직이네…”',
+        askAction: '오류가 난 화면을 가리키며 고치는 방법을 물어보고 다시 시험해 본다',
+        practiceAction: '문제가 생긴 동작을 한 단계씩 천천히 실행하며 여러 번 확인한다',
+        retryWayAction: '명령 블록의 순서를 바꾸고 다른 테스트 방식으로 규칙을 다시 짜 본다',
+        togetherAction: '화면 꾸미기와 움직임 만들기 역할을 나누어 함께 게임을 이어 만든다',
+        restAction: '잠깐 화면에서 눈을 떼고 숨을 고른 뒤, 다시 자리에 앉아 개발을 이어 간다',
+      },
+      t01_q1_creator: {
+        workplace: '카메라와 촬영 조명이 준비된 스튜디오',
+        watchAction: '크리에이터가 카메라 앞에서 소품을 소개하고 영상을 촬영하는 모습을 지켜본다',
+        tryAction: '카메라 앞에서 주제를 정해 짧은 영상을 직접 촬영해 본다',
+        struggleScene: '영상 촬영 중 카메라 앞에서 말하기와 화면 구성이 어색해 막힙니다',
+        struggleAction: '카메라와 대본 노트를 번갈아 보며 촬영을 잠시 멈춘다',
+        struggleDialogue: '“어떻게 말해야 더 재미있게 전달될까…”',
+        askAction: '잘 안 풀리던 촬영 부분을 보여 주며 전달하는 방법을 물어보고 다시 찍는다',
+        practiceAction: '카메라 앞에서 말하기와 소품 보여 주기를 천천히 여러 번 연습한다',
+        retryWayAction: '카메라 각도와 촬영 순서를 바꾸어 새로운 방식으로 다시 촬영한다',
+        togetherAction: '카메라 들기와 진행·소품 정리 역할을 나누어 함께 촬영을 이어 간다',
+        restAction: '잠깐 물 한 모금을 마시며 목을 축인 뒤, 다시 카메라 앞에 서서 촬영을 이어 간다',
+      },
+      t01_q1_singer: {
+        workplace: '마이크와 악기가 있는 연습실이나 무대',
+        watchAction: '가수가 무대나 연습실에서 마이크를 잡고 노래하는 모습을 지켜본다',
+        tryAction: '마이크를 잡고 리듬에 맞추어 직접 노래를 불러 본다',
+        struggleScene: '노래 연습 중 높은 음정과 박자가 자꾸 흔들려 막힙니다',
+        struggleAction: '악보를 내려다보며 아쉬운 표정으로 노래를 멈춘다',
+        struggleDialogue: '“이 부분에서 자꾸 음정이 흔들려서 어렵네…”',
+        askAction: '막히는 소절을 짚으며 호흡과 음정 맞추는 방법을 물어보고 다시 부른다',
+        practiceAction: '어려운 소절을 느린 박자로 천천히 여러 번 반복해 부른다',
+        retryWayAction: '호흡 위치와 반주 속도를 바꾸어 다른 순서로 다시 불러 본다',
+        togetherAction: '박자 맞추기와 화음 넣기 역할을 나누어 함께 호흡을 맞추며 노래한다',
+        restAction: '잠깐 따뜻한 물을 마시며 목을 쉬게 한 뒤, 부르던 노래를 다시 이어 부른다',
+      },
+      t01_q1_athlete: {
+        workplace: '푸른 잔디 운동장이나 체육관',
+        watchAction: '운동선수가 경기장에서 땀을 흘리며 훈련하고 움직이는 모습을 지켜본다',
+        tryAction: '운동복을 입고 공이나 운동 기구로 직접 몸을 움직여 본다',
+        struggleScene: '훈련 중 원하는 동작과 몸의 균형이 잘 맞지 않아 막힙니다',
+        struggleAction: '숨을 고르며 제자리에 멈춰 서서 자세를 되짚어 본다',
+        struggleDialogue: '“자세가 자꾸 흔들려서 생각대로 잘 안 되네…”',
+        askAction: '어려운 동작을 보여 주며 바른 자세를 물어보고 다시 움직여 본다',
+        practiceAction: '기본 동작을 무리하지 않고 천천히 여러 번 되풀이해 연습한다',
+        retryWayAction: '발 위치와 동작 순서를 바꾸어 다른 자세로 다시 시도해 본다',
+        togetherAction: '패스와 수비처럼 역할을 나누어 서로 호흡을 맞추며 함께 훈련한다',
+        restAction: '잠깐 벤치에 앉아 물을 마시며 숨을 고른 뒤, 다시 운동장에서 연습을 이어 간다',
+      },
+      t01_q1_animal: {
+        workplace: '동물들이 지내는 따뜻한 돌봄 공간',
+        watchAction: '동물 돌봄 전문가가 동물의 상태를 살피고 먹이를 챙겨 주는 모습을 지켜본다',
+        tryAction: '안내에 따라 동물에게 먹이를 주거나 조심스럽게 돌보는 활동을 해 본다',
+        struggleScene: '동물 돌봄 활동 중 동물이 낯설어하며 다가오지 않아 막힙니다',
+        struggleAction: '조심스럽게 거리를 두며 동물을 바라보고 고민한다',
+        struggleDialogue: '“어떻게 해야 동물 친구가 편안해할까…”',
+        askAction: '동물이 안심하는 돌봄 방법을 물어보고 배운 대로 다시 다가간다',
+        practiceAction: '목소리를 낮추고 천천히 손짓하며 돌봄 동작을 여러 번 익힌다',
+        retryWayAction: '다가가는 순서와 돌봄 도구를 바꾸어 차분히 다시 시도한다',
+        togetherAction: '먹이 준비와 공간 정리 역할을 나누어 함께 동물 돌봄을 이어 간다',
+        restAction: '잠깐 숨을 고르며 동물이 진정할 시간을 준 뒤, 조심스럽게 돌봄을 이어 간다',
+      },
+      t01_q1_florist: {
+        workplace: '싱그러운 꽃과 리본이 놓인 꽃집 작업대',
+        watchAction: '플로리스트가 꽃을 다듬고 꽃다발로 묶는 모습을 곁에서 지켜본다',
+        tryAction: '꽃과 리본을 골라 작은 꽃다발을 직접 만들어 본다',
+        struggleScene: '꽃다발 만들기 중 꽃 높이와 균형이 맞지 않아 막힙니다',
+        struggleAction: '한쪽으로 기운 꽃다발을 작업대 위에서 내려다보며 손을 멈춘다',
+        struggleDialogue: '“꽃 모양이 자꾸 한쪽으로 기울어져서 어렵네…”',
+        askAction: '균형이 어긋난 부분을 보여 주며 꽃 잡는 방법을 물어보고 다시 꽂는다',
+        practiceAction: '큰 꽃부터 작은 꽃까지 순서를 익히며 천천히 여러 번 만들어 본다',
+        retryWayAction: '꽃을 꽂는 순서와 리본 묶는 방법을 바꾸어 꽃다발을 다시 만든다',
+        togetherAction: '꽃 손질과 포장 역할을 나누어 함께 예쁜 꽃다발을 완성해 간다',
+        restAction: '잠깐 물 한 모금을 마시며 손을 쉰 뒤, 테이블 위 꽃다발 작업을 이어 간다',
+      },
+      t01_q1_photographer: {
+        workplace: '카메라와 풍경이 어우러진 야외나 촬영 스튜디오',
+        watchAction: '사진작가가 카메라 뷰파인더를 보며 장면을 담는 모습을 지켜본다',
+        tryAction: '카메라를 들고 구도를 잡으며 사진을 직접 찍어 본다',
+        struggleScene: '사진 촬영 중 구도와 초점이 흐릿하게 나와 막힙니다',
+        struggleAction: '카메라 화면을 확인하며 아쉬운 표정으로 잠시 멈춘다',
+        struggleDialogue: '“찍고 싶은 장면이 또렷하게 안 담기네…”',
+        askAction: '아쉬웠던 사진을 보여 주며 구도와 초점 맞추는 방법을 물어본다',
+        practiceAction: '카메라를 두 손으로 안정감 있게 잡고 천천히 여러 번 찍어 본다',
+        retryWayAction: '카메라 위치와 각도를 바꾸어 다른 구도로 다시 촬영해 본다',
+        togetherAction: '소품 정돈과 촬영 역할을 나누어 함께 멋진 장면을 담아낸다',
+        restAction: '잠깐 자리에 앉아 눈을 쉬게 한 뒤, 다시 카메라를 들고 촬영을 이어 간다',
+      },
+      t01_q1_mechanic: {
+        workplace: '공구와 차량 점검 장비가 갖춰진 자동차 정비소',
+        watchAction: '자동차 정비사가 보닛을 열고 공구로 차량을 점검하는 모습을 지켜본다',
+        tryAction: '안전 안내에 따라 정비 도구를 살펴보고 간단한 점검 체험을 직접 해 본다',
+        struggleScene: '정비 점검 체험 중 부품 위치와 공구 사용 순서가 헷갈려 막힙니다',
+        struggleAction: '부품과 공구를 번갈아 바라보며 손을 멈추고 고민한다',
+        struggleDialogue: '“이 부품은 어떤 순서로 확인해야 맞지…”',
+        askAction: '헷갈리는 부품을 가리키며 공구 사용 방법을 물어보고 다시 점검한다',
+        practiceAction: '안전 수칙에 따라 부품 확인 순서를 천천히 여러 번 따라 해 본다',
+        retryWayAction: '점검 순서를 다시 정리하고 알맞은 다른 공구로 바꾸어 살펴본다',
+        togetherAction: '공구 건네주기와 부품 점검 역할을 나누어 함께 작업을 이어 간다',
+        restAction: '잠깐 장갑을 벗고 물을 마시며 쉰 뒤, 다시 작업대 앞에서 점검을 이어 간다',
+      },
+      t01_q1_office: {
+        workplace: '컴퓨터와 서류가 정돈된 밝은 사무실',
+        watchAction: '회사 사무 직원이 서류를 정리하고 컴퓨터로 업무를 처리하는 모습을 지켜본다',
+        tryAction: '책상에 앉아 서류를 분류하고 컴퓨터 입력 작업을 직접 해 본다',
+        struggleScene: '문서 정리와 표 작성 중 항목 순서가 꼬여 막힙니다',
+        struggleAction: '모니터와 서류를 번갈아 보며 난감한 표정으로 멈춘다',
+        struggleDialogue: '“어디서부터 다시 정리해야 할지 헷갈리네…”',
+        askAction: '헷갈리는 문서 항목을 짚으며 정리 방법을 물어보고 차근히 다시 정리한다',
+        practiceAction: '서류 한 묶음씩 천천히 확인하며 입력하는 동작을 여러 번 연습한다',
+        retryWayAction: '분류 기준과 입력 순서를 바꾸어 처음부터 깔끔하게 다시 정리한다',
+        togetherAction: '자료 확인과 문서 정리 역할을 나누어 함께 업무를 이어 간다',
+        restAction: '잠깐 자리에서 일어나 숨을 고른 뒤, 다시 책상에 앉아 하던 정리를 이어 간다',
+      },
+      t01_q1_store: {
+        workplace: '상품이 깔끔하게 진열된 밝은 매장',
+        watchAction: '매장 직원이 물건을 진열하고 손님을 친절하게 안내하는 모습을 지켜본다',
+        tryAction: '체험 활동에서 물건을 가지런히 정리하고 손님 응대를 직접 해 본다',
+        struggleScene: '매장 진열과 안내 연습 중 물건 자리와 설명 순서가 헷갈려 막힙니다',
+        struggleAction: '진열대와 상품 상자를 바라보며 머뭇거린다',
+        struggleDialogue: '“물건을 어떤 순서로 놓아야 보기 편할까…”',
+        askAction: '헷갈리는 진열 구역을 가리키며 정리 방법을 물어보고 다시 채운다',
+        practiceAction: '물건 정돈과 밝은 인사 연습을 서두르지 않고 천천히 여러 번 한다',
+        retryWayAction: '진열 순서를 크기별·종류별로 바꾸어 처음부터 다시 정돈해 본다',
+        togetherAction: '물건 옮기기와 진열대 정리 역할을 나누어 함께 매장을 꾸며 간다',
+        restAction: '잠깐 숨을 돌리고 물 한 잔을 마신 뒤, 이어서 매대 정리를 마저 끝낸다',
+      },
+      t01_q1_librarian: {
+        workplace: '책장이 가지런히 놓인 조용하고 밝은 도서관',
+        watchAction: '도서관 직원이 책을 분류해 서가에 꽂고 이용자를 돕는 모습을 지켜본다',
+        tryAction: '북카트의 책을 정리하고 알맞은 책장에 직접 꽂아 본다',
+        struggleScene: '책 분류와 서가 정리 중 책 번호 순서가 헷갈려 막힙니다',
+        struggleAction: '책등 번호와 책장을 번갈아 보며 잠시 멈춰 선다',
+        struggleDialogue: '“이 책은 어느 칸에 꽂아야 알맞을까…”',
+        askAction: '헷갈리는 책 번호를 가리키며 분류 방법을 물어보고 알맞은 자리에 꽂는다',
+        practiceAction: '분류 기호 읽기를 서두르지 않고 천천히 여러 번 확인하며 정리한다',
+        retryWayAction: '책 분류 순서를 다시 정하고 분야별로 나누어 북카트를 다시 정리한다',
+        togetherAction: '책 분류하기와 서가에 꽂기 역할을 나누어 함께 북카트를 정리한다',
+        restAction: '잠깐 의자에 앉아 물 한 모금을 마신 뒤, 북카트 남은 책 정리를 이어 간다',
+      },
     };
-    blueprints[2] = {
-      sceneDescription: isUnsureJob
-        ? `${heroSubject} 아직 한 가지 직업을 정하지는 않았지만, ${attachParticle(reason, '을/를')} 소중히 여기며 꿈을 탐색합니다.`
-        : `${heroNominative} 꿈꾸는 직업은 ‘${job}’입니다. ${attachParticle(reason, '을/를')} 떠올리며 눈을 반짝입니다.`,
-      characterAction: isUnsureJob
-        ? '노트에 자신이 좋아하는 일과 잘하는 점을 적어 본다'
-        : `${job} 관련 모습을 머릿속에 생생하게 그려 본다`,
-      characterEmotion: '기대와 반짝이는 마음',
-      background: '꿈 노트가 펼쳐진 아늑한 방',
-      dialogue: isUnsureJob ? '“천천히 하나씩 알아보면 돼!”' : `“나는 멋진 ${attachParticle(job, '이/가')} 되고 싶어!”`,
-      narration: isUnsureJob
-        ? '지금부터 나에게 어울리는 일을 차근차근 찾아보기로 했어요.'
-        : `${reason} 때문에 더욱 해보고 싶은 꿈이에요.`,
+
+    const jobContext = DREAM_JOB_SCENE_CONTEXT[selectedJobOptionId] ?? {
+      workplace: `${job}의 일터`,
+      watchAction: `${attachParticle(job, '이/가')} 실제로 일하는 모습을 곁에서 지켜본다`,
+      tryAction: `${job} 관련 활동에 직접 참여해 도구를 다루며 체험해 본다`,
+      struggleScene: `${job} 관련 활동을 연습하던 중 어려운 부분에서 막힙니다`,
+      struggleAction: `${job} 도구와 작업물을 바라보며 고민에 잠겨 손을 멈춘다`,
+      struggleDialogue: '“어라, 이 부분이 생각처럼 잘 안 되네…”',
+      askAction: `막혔던 ${job} 작업 부분을 가리키며 방법을 물어보고 다시 시도한다`,
+      practiceAction: `${job}의 어려운 동작을 서두르지 않고 천천히 여러 번 연습한다`,
+      retryWayAction: `${job}에 쓰는 도구와 작업 순서를 바꾸어 다른 방법으로 다시 해 본다`,
+      togetherAction: `함께하는 사람과 역할을 나누어 ${job} 관련 작업을 이어 간다`,
+      restAction: `잠깐 숨을 고르고 물을 마신 뒤, 멈췄던 ${job} 작업을 다시 이어 간다`,
     };
+
+    if (isUnknownOrigin) {
+      blueprints[1] = {
+        sceneDescription: isUnsureJob
+          ? `${heroSubject} 미래에 자신이 어떤 일을 하며 살아갈지 차분히 떠올려 봅니다.`
+          : `${heroSubject} 마음속에 품어 온 ‘${job}’ 꿈을 조용히 떠올려 봅니다.`,
+        characterAction: isUnsureJob
+          ? '턱을 괴고 생각에 잠긴 표정으로 미래의 모습을 조용히 상상한다'
+          : `책상 앞에 앉아 생각에 잠긴 채 ${job}의 모습을 조용히 떠올린다`,
+        characterEmotion: '차분한 호기심과 설렘',
+        background: '따뜻한 햇살이 드는 교실 또는 편안한 책상 앞',
+        dialogue: isUnsureJob
+          ? '“나에게 잘 어울리는 꿈은 무엇일까?”'
+          : `“나는 왜인지 ${attachParticle(job, '이/가')} 계속 마음에 끌려!”`,
+        narration: isUnsureJob
+          ? `${heroNominative} 미래의 꿈을 차분히 그려 보기 시작했어요.`
+          : `${heroNominative} 평소 마음에 담아 둔 ${job}의 꿈을 떠올렸어요.`,
+      };
+    } else if (isSeenOrigin) {
+      blueprints[1] = {
+        sceneDescription: isUnsureJob
+          ? `${heroSubject} 일터에서 다른 사람이 자신의 일을 정성껏 해내는 모습을 한 걸음 떨어져 직접 지켜봅니다.`
+          : `${heroSubject} ${jobContext.workplace}에서 다른 사람이 ‘${job}’ 일을 하는 모습을 직접 지켜봅니다.`,
+        characterAction: isUnsureJob
+          ? '다른 사람이 일하는 모습을 곁에서 조용히 바라보며 감탄한다'
+          : jobContext.watchAction,
+        characterEmotion: '놀라움과 동경',
+        background: isUnsureJob ? '누군가 성실하게 일하고 있는 밝은 현장' : jobContext.workplace,
+        dialogue: isUnsureJob
+          ? '“직접 보니까 일하는 모습이 정말 멋지고 신기해!”'
+          : `“와, 실제로 일하는 ${job} 모습을 보니 정말 멋지다!”`,
+        narration: isUnsureJob
+          ? '다른 사람이 일하는 모습을 직접 보며 나에게 맞는 꿈을 찾고 싶어졌어요.'
+          : `다른 사람이 ${job} 일을 하는 모습을 직접 본 경험이 꿈의 시작이 되었어요.`,
+      };
+    } else if (isTriedOrigin) {
+      blueprints[1] = {
+        sceneDescription: isUnsureJob
+          ? `${heroSubject} 직업을 알아보는 체험 활동에 직접 참여해 여러 가지 일을 몸소 해 봅니다.`
+          : `${heroSubject} ${jobContext.workplace}의 체험 활동에서 ‘${job}’ 관련 일을 직접 참여해 해 봅니다.`,
+        characterAction: isUnsureJob
+          ? '체험 도구를 직접 손에 쥐고 움직이며 즐겁게 활동에 참여한다'
+          : jobContext.tryAction,
+        characterEmotion: '즐거움과 설렘',
+        background: isUnsureJob
+          ? '학생이 직접 체험해 볼 수 있는 밝은 직업체험 공간'
+          : `${jobContext.workplace} 또는 직업체험 공간`,
+        dialogue: isUnsureJob
+          ? '“내가 직접 해 보니까 느낌이 새로워서 재미있어!”'
+          : `“내가 직접 ${job} 일을 해 보니까 정말 재미있어!”`,
+        narration: isUnsureJob
+          ? '직접 참여해 해 본 경험 덕분에 나만의 꿈을 찾고 싶어졌어요.'
+          : `${job} 일을 직접 해 본 소중한 경험이 꿈으로 이어졌어요.`,
+      };
+    } else if (isVideoOrigin) {
+      blueprints[1] = {
+        sceneDescription: isUnsureJob
+          ? `${heroSubject} 화면 속 영상에서 여러 사람이 각자의 일을 멋지게 해내는 모습을 흥미롭게 바라봅니다.`
+          : `${heroSubject} 화면 속 영상에서 ‘${job}’ 일을 하는 모습을 보며 눈을 반짝입니다.`,
+        characterAction: isUnsureJob
+          ? '편안하게 앉아 영상 화면 속 다양한 직업의 모습을 집중해서 본다'
+          : `편안하게 앉아 ${job} 관련 영상이 나오는 화면을 집중해서 바라본다`,
+        characterEmotion: '호기심과 설렘',
+        background: '화면이 켜진 편안한 거실이나 책상 앞',
+        dialogue: isUnsureJob
+          ? '“세상에는 정말 멋지고 다양한 일이 많구나!”'
+          : `“우와, 영상 속 ${job} 모습 정말 멋지다!”`,
+        narration: isUnsureJob
+          ? '영상으로 여러 직업을 보며 호기심이 생겼어요.'
+          : `영상으로 ${attachParticle(job, '을/를')} 보며 관심이 커졌어요.`,
+      };
+    } else if (isBookOrigin) {
+      blueprints[1] = {
+        sceneDescription: isUnsureJob
+          ? `${heroSubject} 여러 직업이 소개된 책을 펼쳐 읽으며 세상에 어떤 일이 있는지 살펴봅니다.`
+          : `${heroSubject} 책 속에서 ‘${job}’에 대한 그림과 이야기를 읽으며 마음을 빼앗깁니다.`,
+        characterAction: isUnsureJob
+          ? '두 손으로 책을 펼치고 그림과 글을 호기심 어린 눈으로 읽는다'
+          : `${job} 이야기가 담긴 책을 손에 들고 미소 지으며 읽는다`,
+        characterEmotion: '호기심과 설렘',
+        background: '책이 놓인 밝고 아늑한 책상 앞이나 도서관',
+        dialogue: isUnsureJob
+          ? '“책 속에 이렇게 재미있는 직업 이야기가 가득하네!”'
+          : `“책에서 본 ${job}, 나도 꼭 해보고 싶어!”`,
+        narration: isUnsureJob
+          ? '책에서 만난 이야기 덕분에 미래를 상상하게 되었어요.'
+          : `책에서 읽은 ${job} 이야기가 오래 마음에 남았어요.`,
+      };
+    } else if (isHeardOrigin) {
+      blueprints[1] = {
+        sceneDescription: isUnsureJob
+          ? `${heroSubject} 다른 사람에게 여러 직업에 관한 생생한 이야기를 들으며 귀를 기울입니다.`
+          : `${heroSubject} 다른 사람에게 ‘${job}’ 직업과 하는 일에 대한 이야기를 듣습니다.`,
+        characterAction: isUnsureJob
+          ? '상대방의 얼굴을 바라보고 고개를 끄덕이며 이야기를 듣는다'
+          : `${job} 이야기를 들려주는 사람에게 귀를 기울이며 밝게 미소 짓는다`,
+        characterEmotion: '호기심과 반가움',
+        background: '서로 마주 앉아 편안하게 이야기를 나누는 실내 공간',
+        dialogue: isUnsureJob
+          ? '“그렇구나! 나도 어떤 일을 좋아할지 궁금해져요.”'
+          : `“${job} 일에는 그런 보람이 있군요!”`,
+        narration: isUnsureJob
+          ? '다른 사람에게 들은 이야기가 새로운 관심으로 이어졌어요.'
+          : `다른 사람에게 들은 이야기로 ${attachParticle(job, '을/를')} 알게 되었어요.`,
+      };
+    } else {
+      blueprints[1] = {
+        sceneDescription: isUnsureJob
+          ? `${heroSubject} ${attachParticle(origin, '을/를')} 떠올리며 세상에 어떤 다양한 직업이 있는지 궁금해합니다.`
+          : `${heroSubject} ${attachParticle(origin, '을/를')} 통해 ‘${job}’이라는 멋진 직업을 처음 알게 됩니다.`,
+        characterAction: '궁금한 표정으로 미래의 직업 모습을 바라본다',
+        characterEmotion: '호기심과 설렘',
+        background: '따뜻한 햇살이 드는 교실 또는 편안한 책상 앞',
+        dialogue: isUnsureJob ? '“나에게 어울리는 꿈은 무엇일까?”' : `“우와, ${job} 정말 멋지다!”`,
+        narration: `${origin || '작은 계기'}에서 시작된 호기심이 싹트기 시작했어요.`,
+      };
+    }
+    const reasonQuestion = q(2);
+    const reasonAnswer = a(2);
+    const selectedReasonIds = reasonAnswer?.selectedOptionIds ?? [];
+    const hasUnsureReason = selectedReasonIds.includes('t01_q3_unsure');
+    const concreteReasonIds = selectedReasonIds.filter(
+      (id) => id !== 't01_q3_unsure' && id !== '__custom__'
+    );
+    const concreteReasonLabels: string[] = [];
+    for (const id of concreteReasonIds) {
+      const found = reasonQuestion?.options.find((o) => o.optionId === id);
+      if (found) {
+        concreteReasonLabels.push(found.storyValue || found.label);
+      }
+    }
+    if (reasonAnswer?.customText?.trim()) {
+      concreteReasonLabels.push(reasonAnswer.customText.trim());
+    }
+    const concreteReason = joinUniqueKorean(concreteReasonLabels);
+    const hasConcreteReason = Boolean(concreteReason);
+
+    const buildJobReasonAction = () => {
+      if (!hasConcreteReason) {
+        return isUnsureJob
+          ? '빈 꿈 노트를 펼쳐 두고 앞으로 어떤 일이 나와 맞을지 조용히 생각해 본다'
+          : `꿈 노트를 펼쳐 두고 ${job}에 마음이 끌리는 까닭을 조용히 생각해 본다`;
+      }
+      if (isUnsureJob) {
+        return `노트에 ‘${concreteReason}’ 기준을 적으며 나에게 어울리는 일을 찾아본다`;
+      }
+      if (concreteReasonIds.length === 1) {
+        switch (concreteReasonIds[0]) {
+          case 't01_q3_fun':
+            return `즐겁게 몰입해 ${job} 일을 하는 자신의 모습을 떠올리며 환하게 웃는다`;
+          case 't01_q3_good':
+            return `자신의 장점을 살려 ${job} 일을 능숙하게 해내는 모습을 노트에 그려 본다`;
+          case 't01_q3_cool':
+            return `멋지게 ${job} 일을 해내는 모습을 머릿속에 생생하게 떠올린다`;
+          case 't01_q3_help':
+            return `${job} 일을 통해 다른 사람에게 도움을 주고 기쁨을 나누는 장면을 떠올린다`;
+          case 't01_q3_money':
+            return `성실하게 ${job} 일을 하며 스스로 돈을 벌어 자립하는 모습을 떠올린다`;
+        }
+      }
+      return `${job} 일에서 느끼는 ${attachParticle(concreteReason, '을/를')} 노트에 적으며 생생하게 떠올린다`;
+    };
+
+    if (!hasConcreteReason) {
+      blueprints[2] = {
+        sceneDescription: isUnsureJob
+          ? `${heroSubject} 아직 직업도 구체적인 이유도 정하지 않았지만, 자신에게 어울리는 미래를 천천히 탐색합니다.`
+          : `${heroNominative} 꿈꾸는 직업은 ‘${job}’이지만, 왜 그 일을 하고 싶은지 구체적인 이유는 아직 천천히 생각해 보는 중입니다.`,
+        characterAction: buildJobReasonAction(),
+        characterEmotion: '차분한 기대와 열린 마음',
+        background: '꿈 노트가 펼쳐진 아늑한 방',
+        dialogue: isUnsureJob
+          ? '“아직 잘 모르겠지만 천천히 하나씩 알아보면 돼!”'
+          : `“아직 이유는 잘 모르겠지만 ${job} 일을 더 알아보고 싶어!”`,
+        narration: isUnsureJob
+          ? '아직 뚜렷한 이유를 정하지 않은 채 나에게 어울리는 기준을 찾아보기로 했어요.'
+          : `구체적인 이유는 아직 정하지 않았지만 ${job} 꿈을 천천히 살펴보고 있어요.`,
+      };
+    } else {
+      blueprints[2] = {
+        sceneDescription: isUnsureJob
+          ? `${heroSubject} 아직 한 가지 직업을 정하지는 않았지만, ${attachParticle(concreteReason, '을/를')} 소중한 기준으로 삼아 꿈을 탐색합니다.`
+          : `${heroNominative} 꿈꾸는 직업은 ‘${job}’입니다. ${attachParticle(concreteReason, '을/를')} 떠올리며 눈을 반짝입니다.`,
+        characterAction: buildJobReasonAction(),
+        characterEmotion: '기대와 반짝이는 마음',
+        background: '꿈 노트가 펼쳐진 아늑한 방',
+        dialogue: isUnsureJob ? '“천천히 하나씩 알아보면 돼!”' : `“나는 멋진 ${attachParticle(job, '이/가')} 되고 싶어!”`,
+        narration: isUnsureJob
+          ? hasUnsureReason
+            ? `${attachParticle(concreteReason, '을/를')} 떠올리며 나에게 어울리는 일을 더 알아가기로 했어요.`
+            : '지금부터 나에게 어울리는 일을 차근차근 찾아보기로 했어요.'
+          : hasUnsureReason
+          ? `${concreteReason}에 더해 더 깊은 이유도 천천히 찾아보기로 했어요.`
+          : `${concreteReason} 때문에 더욱 해보고 싶은 꿈이에요.`,
+      };
+    }
+    const q4MethodId = a(3)?.selectedOptionIds[0] ?? '';
+    const q5SelectedIds = a(4)?.selectedOptionIds ?? [];
+    const hasMyselfSupporter = q5SelectedIds.includes('t01_q5_myself');
+    const externalSupporters = q5SelectedIds.filter((id) => id !== 't01_q5_myself');
+    const supporterQuestion = q(4);
+    const externalSupporterNames = externalSupporters
+      .map((id) => supporterQuestion?.options.find((o) => o.optionId === id)?.label ?? '')
+      .filter(Boolean);
+    const hasExternalSupporter = externalSupporterNames.length > 0;
+    const externalGroupLabel =
+      externalSupporterNames.length >= 2
+        ? `${attachParticle(externalSupporterNames[0], '와/과')} ${externalSupporterNames.slice(1).join(', ')}`
+        : externalSupporterNames[0] ?? '';
+    const externalSubject = attachParticle(externalGroupLabel, '이/가');
+    const externalPartnerWithParticle =
+      externalSupporterNames.length >= 2
+        ? attachParticle(externalSupporterNames.join(', '), '와/과')
+        : attachParticle(externalGroupLabel, '와/과');
+
     blueprints[3] = {
-      sceneDescription: `꿈을 향해 나아가기 위해 ${heroSubject} ${attachParticle(effort, '을/를')} 하나씩 실천하기 시작합니다.`,
-      characterAction: `${effort}에 집중하며 진지하게 노력한다`,
-      characterEmotion: '진지함과 다짐',
-      background: '실습실 또는 연습 공간',
-      dialogue: '“한 걸음씩 차근차근 해보자!”',
-      narration: `꿈을 이루기 위해 ${attachParticle(effort, '을/를')} 시작했어요.`,
+      sceneDescription: isUnsureJob
+        ? `${heroSubject} 여러 활동을 직접 해 보던 중 어려운 부분에서 잠시 막힙니다.`
+        : `${heroSubject} ${jobContext.workplace}에서 ${jobContext.struggleScene}.`,
+      characterAction: isUnsureJob
+        ? '활동 노트를 내려다보며 풀리지 않는 부분을 짚고 고민한다'
+        : jobContext.struggleAction,
+      characterEmotion: '고민과 막막함',
+      background: isUnsureJob ? '실습실 또는 체험 책상 앞' : jobContext.workplace,
+      dialogue: isUnsureJob ? '“음, 생각처럼 이 부분이 잘 안 풀리네…”' : jobContext.struggleDialogue,
+      narration: isUnsureJob
+        ? '처음 해 보는 일이라 중간에 어려운 순간이 찾아왔어요.'
+        : `${job} 일을 연습하던 중 예상보다 어려운 벽을 만났어요.`,
     };
-    blueprints[4] = {
-      sceneDescription: `${supporter}의 따뜻한 응원 속에서 ${heroSubject} ${attachParticle(effort, '을/를')} 이어가며 조금씩 성장합니다.`,
-      characterAction: '응원을 받으며 밝게 웃고 다시 힘을 내어 연습한다',
-      characterEmotion: '든든함과 고마움',
-      background: '서로 격려하는 따뜻한 공간',
-      dialogue: '“응원해 줘서 고마워, 힘이 나!”',
-      narration: `${supporter}의 응원이 큰 힘이 되었어요.`,
-    };
+
+    if (q4MethodId === 't01_q4_ask') {
+      if (hasExternalSupporter && hasMyselfSupporter) {
+        blueprints[4] = {
+          sceneDescription: isUnsureJob
+            ? `${externalSubject} 곁에서 따뜻하게 응원해 주자, ${heroSubject} “한 번 더 해 보자!”라고 스스로 마음을 다잡고 ${externalGroupLabel}에게 막힌 부분의 방법을 물어본 뒤 다시 해 봅니다.`
+            : `${externalSubject} 곁에서 응원해 주자, ${heroSubject} “한 번 더 해 보자!”라고 스스로 용기를 내어 ${externalGroupLabel}에게 막힌 부분을 물어본 뒤 ${job} 일을 다시 이어 갑니다.`,
+          characterAction: isUnsureJob
+            ? `${externalGroupLabel}의 격려 속에서 스스로 마음을 다잡고 어려운 부분을 짚어 물어보며 다시 시도한다`
+            : `${externalGroupLabel}의 격려를 받고 스스로 힘을 내어 ${jobContext.askAction}`,
+          characterEmotion: '배움의 기쁨과 스스로 다진 용기',
+          background: isUnsureJob ? '실습실 또는 질문할 수 있는 교실' : jobContext.workplace,
+          dialogue: '“알려 주셔서 감사해요! 나도 한 번 더 해 볼게요!”',
+          narration: `${externalGroupLabel}의 응원에 힘입어 스스로 마음을 다잡고 물어보며 다시 해냈어요.`,
+        };
+      } else if (hasExternalSupporter) {
+        blueprints[4] = {
+          sceneDescription: isUnsureJob
+            ? `${externalSubject} 곁에서 따뜻하게 응원해 주는 가운데, ${heroSubject} 막힌 부분을 가리키며 ${externalGroupLabel}에게 방법을 물어보고 설명을 들으며 다시 해 봅니다.`
+            : `${externalSubject} 곁에서 응원해 주는 가운데, ${heroSubject} 막힌 부분을 가리키며 ${externalGroupLabel}에게 방법을 물어본 뒤 ${job} 일을 다시 이어 갑니다.`,
+          characterAction: isUnsureJob
+            ? `${externalGroupLabel}의 격려를 받으며 어려운 부분을 짚어 물어보고 고개를 끄덕이며 다시 시도한다`
+            : `${externalGroupLabel}에게 질문해 방법을 듣고 응원을 받으며 ${jobContext.askAction}`,
+          characterEmotion: '배움의 기쁨과 든든함',
+          background: isUnsureJob ? '실습실 또는 질문할 수 있는 교실' : jobContext.workplace,
+          dialogue: '“여기는 어떻게 해야 하나요? 응원해 주셔서 감사해요!”',
+          narration: `${externalGroupLabel}의 따뜻한 응원과 도움 덕분에 막혔던 일을 다시 풀어냈어요.`,
+        };
+      } else {
+        blueprints[4] = {
+          sceneDescription: isUnsureJob
+            ? `현재 학생 모습의 ${heroSubject} 스스로 “한 번 더 해 보자!”라고 용기를 내어, 막힌 부분의 안내 자료와 방법을 확인해 익힌 뒤 다시 해 봅니다.`
+            : `현재 학생 모습의 ${heroSubject} 스스로 “한 번 더 해 보자!”라고 용기를 내어, 막힌 부분의 방법을 안내에 따라 물어보고 익힌 뒤 ${job} 일을 다시 이어 갑니다.`,
+          characterAction: isUnsureJob
+            ? '스스로 주먹을 살짝 쥐고 마음을 다잡은 뒤 막힌 부분의 방법을 확인해 익히며 다시 시도한다'
+            : `스스로 주먹을 살짝 쥐고 마음을 다잡은 뒤 ${jobContext.askAction}`,
+          characterEmotion: '스스로 다진 용기와 배움의 기쁨',
+          background: isUnsureJob ? '실습실 또는 안내 자료가 놓인 책상 앞' : jobContext.workplace,
+          dialogue: '“모르는 건 찾아서 물어보며 한 번 더 해 보자!”',
+          narration: '스스로 용기를 내어 방법을 배우고 다시 해내며 한 걸음 성장했어요.',
+        };
+      }
+    } else if (q4MethodId === 't01_q4_practice') {
+      if (hasExternalSupporter && hasMyselfSupporter) {
+        blueprints[4] = {
+          sceneDescription: isUnsureJob
+            ? `${externalSubject} 옆에서 따뜻하게 격려해 주자, ${heroSubject} 스스로 “한 번 더 해 보자!”라고 마음을 다잡고 서두르지 않고 천천히 여러 번 연습합니다.`
+            : `${externalSubject} 옆에서 따뜻하게 격려해 주자, ${heroSubject} 스스로 “한 번 더 해 보자!”라고 마음을 다잡고 서두르지 않고 천천히 여러 번 연습하며 ${job} 일을 이어 갑니다.`,
+          characterAction: isUnsureJob
+            ? `${externalGroupLabel}의 격려를 받고 스스로 힘을 내어 어려웠던 동작을 천천히 되풀이하며 연습한다`
+            : `${externalGroupLabel}의 격려를 받은 뒤 스스로 마음을 다잡고 ${jobContext.practiceAction}`,
+          characterEmotion: '든든한 용기와 차분한 집중',
+          background: isUnsureJob ? '조용하고 집중하기 좋은 연습 공간' : jobContext.workplace,
+          dialogue: '“응원해 줘서 고마워요! 마음 다잡고 천천히 다시 연습할게요!”',
+          narration: `${externalGroupLabel}의 격려를 받은 뒤 스스로 마음을 다잡고 천천히 연습해 이겨냈어요.`,
+        };
+      } else if (hasExternalSupporter) {
+        blueprints[4] = {
+          sceneDescription: isUnsureJob
+            ? `${externalSubject} 옆에서 따뜻하게 격려해 주는 가운데, ${heroSubject} 서두르지 않고 어려운 부분을 천천히 여러 번 연습하며 감을 잡아 갑니다.`
+            : `${externalSubject} 옆에서 따뜻하게 격려해 주는 가운데, ${heroSubject} 어려운 부분을 서두르지 않고 천천히 여러 번 연습하며 ${job} 일을 이어 갑니다.`,
+          characterAction: isUnsureJob
+            ? `${externalGroupLabel}의 응원을 받으며 어려웠던 동작을 차분히 되풀이해 연습한다`
+            : `${externalGroupLabel}의 응원을 받으며 ${jobContext.practiceAction}`,
+          characterEmotion: '따뜻한 격려 속 차분한 끈기',
+          background: isUnsureJob ? '조용하고 집중하기 좋은 연습 공간' : jobContext.workplace,
+          dialogue: '“응원해 줘서 고마워! 천천히 여러 번 연습해 볼게!”',
+          narration: `${externalGroupLabel}의 따뜻한 응원 속에서 천천히 연습하며 어려움을 이겨냈어요.`,
+        };
+      } else {
+        blueprints[4] = {
+          sceneDescription: isUnsureJob
+            ? `현재 학생 모습의 ${heroSubject} 스스로 “한 번 더 해 보자!”라고 마음을 다잡고, 서두르지 않고 어려운 부분을 천천히 여러 번 연습합니다.`
+            : `현재 학생 모습의 ${heroSubject} 스스로 “한 번 더 해 보자!”라고 힘을 내며, 서두르지 않고 천천히 여러 번 연습해 ${job} 일을 이어 갑니다.`,
+          characterAction: isUnsureJob
+            ? '스스로 주먹을 살짝 쥐며 마음을 다잡고 어려웠던 동작을 천천히 되풀이한다'
+            : `스스로 주먹을 살짝 쥐고 마음을 다잡은 뒤 ${jobContext.practiceAction}`,
+          characterEmotion: '스스로를 믿는 차분한 끈기',
+          background: isUnsureJob ? '조용하고 집중하기 좋은 연습 공간' : jobContext.workplace,
+          dialogue: '“괜찮아, 스스로를 믿고 한 번 더 천천히 연습해 보자!”',
+          narration: '스스로를 응원하며 천천히 여러 번 연습해 어려움을 이겨냈어요.',
+        };
+      }
+    } else if (q4MethodId === 't01_q4_retry_way') {
+      if (hasExternalSupporter && hasMyselfSupporter) {
+        blueprints[4] = {
+          sceneDescription: isUnsureJob
+            ? `${externalSubject} 곁에서 따뜻하게 응원해 주자, ${heroSubject} 스스로 “한 번 더 해 보자!”라고 마음을 다잡고 도구나 순서를 바꾸어 다른 방법으로 다시 해 봅니다.`
+            : `${externalSubject} 곁에서 따뜻하게 응원해 주자, ${heroSubject} 스스로 “한 번 더 해 보자!”라고 마음을 다잡고 도구나 순서를 바꾸는 다른 방법으로 ${job} 일을 다시 시도합니다.`,
+          characterAction: isUnsureJob
+            ? `${externalGroupLabel}의 격려 속에서 스스로 용기를 내어 다른 도구와 순서로 다시 해 본다`
+            : `${externalGroupLabel}의 격려를 받은 뒤 스스로 마음을 다잡고 ${jobContext.retryWayAction}`,
+          characterEmotion: '반짝이는 깨달음과 스스로 다진 의욕',
+          background: isUnsureJob ? '다양한 도구가 놓인 작업 공간' : jobContext.workplace,
+          dialogue: '“응원 덕분에 힘이 나요! 방법을 바꿔서 한 번 더 해 볼게요!”',
+          narration: `${externalGroupLabel}의 격려를 받고 스스로 마음을 다잡아 다른 방법으로 다시 해냈어요.`,
+        };
+      } else if (hasExternalSupporter) {
+        blueprints[4] = {
+          sceneDescription: isUnsureJob
+            ? `${externalSubject} 옆에서 따뜻하게 응원하는 가운데, ${heroSubject} 생각대로 안 되는 부분에서 도구나 순서를 바꾸어 다른 방법으로 다시 해 봅니다.`
+            : `${externalSubject} 옆에서 따뜻하게 응원하는 가운데, ${heroSubject} 도구나 순서를 바꾸는 다른 방법으로 ${job} 일을 새롭게 다시 시도합니다.`,
+          characterAction: isUnsureJob
+            ? `${externalGroupLabel}의 응원을 받으며 다른 도구와 순서로 바꾸어 다시 해 본다`
+            : `${externalGroupLabel}의 응원을 받으며 ${jobContext.retryWayAction}`,
+          characterEmotion: '따뜻한 응원 속 반짝이는 의욕',
+          background: isUnsureJob ? '다양한 도구가 놓인 작업 공간' : jobContext.workplace,
+          dialogue: '“응원해 줘서 고마워! 다른 방법으로 해 보니까 잘 되네!”',
+          narration: `${externalGroupLabel}의 응원에 힘입어 방법을 바꾸어 다시 해냈어요.`,
+        };
+      } else {
+        blueprints[4] = {
+          sceneDescription: isUnsureJob
+            ? `현재 학생 모습의 ${heroSubject} 스스로 “한 번 더 해 보자!”라고 힘을 내며, 도구나 순서를 바꾸어 다른 방법으로 다시 해 봅니다.`
+            : `현재 학생 모습의 ${heroSubject} 스스로 “한 번 더 해 보자!”라고 마음을 다잡고, 도구나 순서를 바꾸는 다른 방법으로 ${job} 일을 새롭게 다시 시도합니다.`,
+          characterAction: isUnsureJob
+            ? '스스로 용기를 내며 기존 도구를 내려놓고 다른 도구와 순서로 다시 해 본다'
+            : `스스로 주먹을 살짝 쥐고 마음을 다잡은 뒤 ${jobContext.retryWayAction}`,
+          characterEmotion: '스스로 찾은 깨달음과 의욕',
+          background: isUnsureJob ? '다양한 도구가 놓인 작업 공간' : jobContext.workplace,
+          dialogue: '“포기하지 말자! 방법을 바꿔서 한 번 더 해 보자!”',
+          narration: '스스로를 응원하며 방법을 바꾸어 다시 시도해 막혔던 일을 풀어냈어요.',
+        };
+      }
+    } else if (q4MethodId === 't01_q4_together') {
+      if (hasExternalSupporter && hasMyselfSupporter) {
+        blueprints[4] = {
+          sceneDescription: isUnsureJob
+            ? `${externalSubject} 격려하며 ${externalPartnerWithParticle} 역할을 나누어 함께 하자, ${heroSubject} 스스로도 “한 번 더 해 보자!”라고 마음을 다잡고 작업을 이어 갑니다.`
+            : `${externalSubject} 격려하며 ${externalPartnerWithParticle} 역할을 나누어 호흡을 맞추자, ${heroSubject} 스스로도 “한 번 더 해 보자!”라고 힘을 내며 ${job} 일을 이어 갑니다.`,
+          characterAction: isUnsureJob
+            ? `스스로 마음을 다잡고 ${externalPartnerWithParticle} 마주 보고 역할을 나누어 작업을 완성한다`
+            : `스스로 마음을 다잡고 ${externalPartnerWithParticle} 함께 ${jobContext.togetherAction}`,
+          characterEmotion: '함께하는 즐거움과 스스로 다진 힘',
+          background: isUnsureJob ? '여럿이 어울려 작업하는 밝은 공간' : jobContext.workplace,
+          dialogue: '“함께 응원하고 도와주니 힘이 나요! 저도 한 번 더 힘내서 해 볼게요!”',
+          narration: `${externalGroupLabel}의 응원과 협력 속에서 스스로 마음을 다잡고 어려움을 넘겼어요.`,
+        };
+      } else if (hasExternalSupporter) {
+        blueprints[4] = {
+          sceneDescription: isUnsureJob
+            ? `${externalSubject} 따뜻하게 응원하며 ${externalPartnerWithParticle} 역할을 나누어 혼자 하기 어려운 일을 함께 해 나갑니다.`
+            : `${externalSubject} 곁에서 응원하며 ${externalPartnerWithParticle} 역할을 나누어 호흡을 맞추며 ${job} 일을 함께 이어 갑니다.`,
+          characterAction: isUnsureJob
+            ? `${externalPartnerWithParticle} 마주 보고 응원하며 역할을 나누어 함께 작업을 완성한다`
+            : `${externalPartnerWithParticle} 함께 ${jobContext.togetherAction}`,
+          characterEmotion: '함께하는 즐거움과 든든함',
+          background: isUnsureJob ? '여럿이 어울려 작업하는 밝은 공간' : jobContext.workplace,
+          dialogue: '“함께 응원하고 역할을 나누니까 훨씬 잘돼!”',
+          narration: `${externalPartnerWithParticle} 힘을 합쳐 응원하고 역할을 나눈 덕분에 어려움을 넘겼어요.`,
+        };
+      } else {
+        blueprints[4] = {
+          sceneDescription: isUnsureJob
+            ? `현재 학생 모습의 ${heroSubject} 스스로 “한 번 더 해 보자!”라고 마음을 다잡고, 혼자 버거운 일은 함께 활동하는 동료와 역할을 나누어 해 나갑니다.`
+            : `현재 학생 모습의 ${heroSubject} 스스로 “한 번 더 해 보자!”라고 마음을 다잡고, 혼자 하기 어려운 ${job} 일은 현장 동료와 역할을 나누어 이어 갑니다.`,
+          characterAction: isUnsureJob
+            ? '스스로 주먹을 살짝 쥐고 마음을 다잡은 뒤 함께 일하는 사람과 역할을 나누어 작업을 완성한다'
+            : `스스로 주먹을 살짝 쥐고 마음을 다잡은 뒤 ${jobContext.togetherAction}`,
+          characterEmotion: '스스로 다진 용기와 협력의 보람',
+          background: isUnsureJob ? '여럿이 어울려 작업하는 밝은 공간' : jobContext.workplace,
+          dialogue: '“스스로 힘을 내고 역할을 나누어 한 번 더 해 보자!”',
+          narration: '스스로를 응원하며 역할을 나누어 멋지게 어려움을 넘겼어요.',
+        };
+      }
+    } else if (q4MethodId === 't01_q4_rest') {
+      if (hasExternalSupporter && hasMyselfSupporter) {
+        blueprints[4] = {
+          sceneDescription: isUnsureJob
+            ? `${externalSubject} 옆에서 따뜻하게 격려해 주는 가운데, ${heroSubject} 잠깐 쉬며 숨을 고른 뒤 “한 번 더 해 보자!”라고 스스로 마음을 다잡고 아까 하던 일을 다시 이어 갑니다.`
+            : `${externalSubject} 옆에서 따뜻하게 격려해 주는 가운데, ${heroSubject} 잠시 쉬면서 물을 마시고 숨을 고른 뒤 “한 번 더 해 보자!”라고 스스로 다짐하며 멈췄던 ${job} 일을 다시 이어 갑니다.`,
+          characterAction: isUnsureJob
+            ? `${externalGroupLabel}의 격려 속에서 잠깐 물을 마시며 쉰 뒤 스스로 마음을 다잡고 아까 하던 일을 다시 손에 쥔다`
+            : `${externalGroupLabel}의 격려를 받은 뒤 스스로 마음을 다잡고 ${jobContext.restAction}`,
+          characterEmotion: '여유와 스스로 되찾은 활력',
+          background: isUnsureJob ? '잠시 숨을 돌릴 수 있는 작업 공간' : jobContext.workplace,
+          dialogue: '“잠깐 쉬고 응원받았으니 이제 스스로 다시 시작해 볼게요!”',
+          narration: `${externalGroupLabel}의 격려를 받고 스스로 마음을 다잡아 하던 일을 끝까지 이어 갔어요.`,
+        };
+      } else if (hasExternalSupporter) {
+        blueprints[4] = {
+          sceneDescription: isUnsureJob
+            ? `${externalSubject} 옆에서 따뜻하게 격려해 주는 가운데, ${heroSubject} 지친 마음을 달래기 위해 잠깐 쉬며 숨을 고른 뒤 아까 하던 일을 다시 이어 갑니다.`
+            : `${externalSubject} 옆에서 따뜻하게 격려해 주는 가운데, ${heroSubject} 잠시 쉬면서 물을 마시고 숨을 고른 뒤 멈췄던 ${job} 일을 다시 이어 갑니다.`,
+          characterAction: isUnsureJob
+            ? `${externalGroupLabel}의 응원을 받으며 잠깐 자리에 멈춰 물 한 잔을 마신 뒤 아까 하던 일을 다시 손에 쥔다`
+            : `${externalGroupLabel}의 응원을 받으며 ${jobContext.restAction}`,
+          characterEmotion: '든든한 응원 속 되찾은 활력',
+          background: isUnsureJob ? '잠시 숨을 돌릴 수 있는 작업 공간' : jobContext.workplace,
+          dialogue: '“잠깐 쉬고 응원받으니까 힘이 나! 아까 하던 일 다시 이어 하자!”',
+          narration: `${externalGroupLabel}의 응원 속에서 잠깐 쉰 뒤 하던 일을 끝까지 이어 갔어요.`,
+        };
+      } else {
+        blueprints[4] = {
+          sceneDescription: isUnsureJob
+            ? `현재 학생 모습의 ${heroSubject} 잠깐 쉬며 숨을 고른 뒤, 스스로 “한 번 더 해 보자!”라고 힘을 내어 아까 하던 일을 다시 이어 갑니다.`
+            : `현재 학생 모습의 ${heroSubject} 잠시 쉬면서 물을 마시고 숨을 고른 뒤, 스스로 “한 번 더 해 보자!”라고 다짐하며 멈췄던 ${job} 일을 다시 이어 갑니다.`,
+          characterAction: isUnsureJob
+            ? '잠깐 물 한 잔을 마시며 쉰 뒤 스스로 주먹을 살짝 쥐고 아까 하던 일을 다시 손에 쥔다'
+            : `잠깐 숨을 고른 뒤 스스로 마음을 다잡고 ${jobContext.restAction}`,
+          characterEmotion: '여유와 스스로 되찾은 활력',
+          background: isUnsureJob ? '잠시 숨을 돌릴 수 있는 작업 공간' : jobContext.workplace,
+          dialogue: '“잠깐 쉬었으니 괜찮아! 나 자신을 믿고 한 번 더 해 보자!”',
+          narration: '잠깐 쉬고 스스로를 응원하며 하던 일을 다시 이어 갔어요.',
+        };
+      }
+    } else {
+      const supporterDesc =
+        hasExternalSupporter && hasMyselfSupporter
+          ? `${externalSubject} 응원하는 가운데 스스로도 “한 번 더 해 보자!”라고 힘을 내며`
+          : hasExternalSupporter
+          ? `${externalSubject} 따뜻하게 응원하는 가운데`
+          : '현재 학생 모습 그대로 스스로 “한 번 더 해 보자!”라고 힘을 내며';
+      blueprints[4] = {
+        sceneDescription: `${supporterDesc} ${heroSubject} ${attachParticle(effort || '도전', '을/를')} 이어가며 조금씩 성장합니다.`,
+        characterAction: hasMyselfSupporter && !hasExternalSupporter
+          ? '스스로 주먹을 살짝 쥐고 밝게 웃으며 다시 힘을 내어 연습을 이어 간다'
+          : '응원을 받으며 밝게 웃고 다시 힘을 내어 연습을 이어 간다',
+        characterEmotion: '든든함과 용기',
+        background: isUnsureJob ? '서로 격려하는 따뜻한 공간' : jobContext.workplace,
+        dialogue: '“한 번 더 힘내서 끝까지 해 보자!”',
+        narration: `${supporter || '나 자신'}의 응원이 큰 힘이 되었어요.`,
+      };
+    }
     blueprints[5] = {
       sceneDescription: isUnsureJob
-        ? `시간이 지나 ${heroSubject} 여러 활동을 경험하며 자신에게 가장 잘 맞는 미래의 일을 찾아 당당히 서 있습니다.`
-        : `드디어 ‘${job}’ 꿈을 이룬 ${heroNominative} 자신의 일터에서 멋지고 자연스럽게 일하고 있습니다.`,
+        ? `시간이 지나 30대 초반의 어른이 된 ${heroSubject} 여러 활동을 경험하며 자신에게 가장 잘 맞는 미래의 일을 찾아 당당히 서 있습니다.`
+        : `시간이 흘러 30대 초반의 어른이 된 ${heroSubject} 드디어 ‘${job}’ 꿈을 이루어 ${jobContext.workplace}에서 멋지고 자연스럽게 일하고 있습니다.`,
       characterAction: isUnsureJob
         ? '자신 있는 자세로 앞으로 나아가며 기뻐한다'
-        : `${job}에 어울리는 복장과 도구를 갖추고 즐겁게 일한다`,
+        : `${job}에 어울리는 복장과 도구를 갖추고 자신의 일을 능숙하고 즐겁게 해낸다`,
       characterEmotion: '자신감과 뿌듯함',
-      background: isUnsureJob ? '밝은 빛이 비치는 미래의 거리' : `${job}에 어울리는 밝고 깔끔한 일터`,
-      dialogue: isUnsureJob ? '“나만의 길을 드디어 찾았어!”' : `“드디어 내가 원하던 ${job}이 되었어!”`,
+      background: isUnsureJob ? '밝은 빛이 비치는 미래의 거리' : `${jobContext.workplace}`,
+      dialogue: isUnsureJob
+        ? '“나만의 길을 드디어 찾았어!”'
+        : `“드디어 내가 원하던 ${attachParticle(job, '이/가')} 되었어!”`,
       narration: isUnsureJob
         ? '꾸준한 탐색 끝에 나만의 꿈을 만나게 되었어요.'
-        : `시간이 흘러 ${heroSubject} 멋진 ${attachParticle(job, '으로/로')} 성장했어요.`,
+        : `시간이 흘러 30대 초반의 어른이 된 ${heroSubject} 멋진 ${attachParticle(job, '으로/로')} 성장했어요.`,
     };
+    const rawFutureMessage =
+      (rawLabels(5)[0] || '').trim() || '최선을 다해 줘서 고마워.';
+    const futureHero = hero === '나' ? '미래의 나' : `미래의 ${hero}`;
+    const presentHero = hero === '나' ? '지금의 나' : `지금의 ${hero}`;
+    const futureHeroSubject = attachParticle(futureHero, '이/가');
+    const futureHeroTopic = attachParticle(futureHero, '은/는');
     blueprints[6] = {
-      sceneDescription: `자신의 꿈을 향해 자란 ${heroSubject} ‘${feeling}’ 마음으로 환하게 웃으며 밝은 미래를 맞이합니다.`,
-      characterAction: '두 팔을 활짝 펴거나 가슴에 손을 얹고 환하게 미소 짓는다',
-      characterEmotion: feeling,
-      background: '따뜻하고 포근한 노을빛 하늘 아래',
-      dialogue: `“정말 ${stripTrailingPeriod(joinedRaw(5).split(',')[0] || '행복해')}!”`,
-      narration: '나의 꿈과 미래를 향해 오늘도 멋지게 나아가요.',
+      sceneDescription: `${jobContext.workplace}의 따뜻한 빛 속에서 30대 초반의 어른이 된 ‘${futureHero}’와 학생 시절의 ‘${presentHero}’가 마주 보고 서 있습니다. 두 사람은 얼굴형과 눈매, 머리 모양, 안경 착용 여부까지 같은 인물의 두 시점임을 한눈에 알아볼 수 있게 이어지며, ${futureHeroSubject} ${presentHero}에게 “${rawFutureMessage}”라고 따뜻하게 말을 건넵니다.`,
+      characterAction: `30대 초반의 ${futureHeroTopic} ${job} 일터의 차림으로 ${presentHero}와 같은 얼굴 특징·머리 모양·안경 설정을 이은 채 따뜻하게 미소 지으며 말을 건네고, 학생 시절의 ${presentHero}는 기쁘게 마주 본다`,
+      characterEmotion: '따뜻한 감동과 희망',
+      background: `${jobContext.workplace} 창가로 따뜻한 햇살이 드는 공간`,
+      dialogue: `“${rawFutureMessage}”`,
+      narration: `${futureHeroSubject} ${presentHero}에게 건네준 따뜻한 응원이 앞으로의 미래를 환하게 밝혀 주어요.`,
     };
   } else if (topicId === 'topic_favorite_activity') {
     const activity = joined(0) || '좋아하는 활동';
